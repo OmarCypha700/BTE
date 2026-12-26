@@ -1,0 +1,17 @@
+# Exact versions for production builds. Update deliberately, then run the tests and an audit.
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+asgiref==3.14.0
+cffi==2.1.1
+Django==5.2.20
+django-environ==0.14.0
+djangorestframework==3.18.3
+gunicorn==27.0.1
+packaging==26.4
+pillow==13.0.0
+psycopg==3.3.11
+psycopg-binary==3.3.11
+pycparser==3.12
+sqlparse==0.6.1
+typing_extensions==4.16.0
+tzdata==2026.6

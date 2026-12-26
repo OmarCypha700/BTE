@@ -1,0 +1,143 @@
+# Production, for one VPS. Read docs/DEPLOYMENT.md first. Not yet run: no Docker on the setup machine.
+# docker compose --env-file production.env -f docker-compose.prod.yml up -d
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  image: store-backend:${APP_VERSION:?set APP_VERSION}
+  logging: *logging
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+    # "backend" is how the storefront reaches Django inside the network.
+    DJANGO_ALLOWED_HOSTS: ${SITE_DOMAIN:?},backend
+    DATABASE_URL: postgres://store:${POSTGRES_PASSWORD:?}@db:5432/store
+    SITE_URL: https://${SITE_DOMAIN}
+    PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+    PAYSTACK_ALLOW_LIVE: ${PAYSTACK_ALLOW_LIVE:-false}
+    PAYSTACK_WEBHOOK_SECRET: ${PAYSTACK_WEBHOOK_SECRET:-}
+    EMAIL_URL: ${EMAIL_URL:-}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-orders@example.invalid}
+    ORDER_HOLD_MINUTES: ${ORDER_HOLD_MINUTES:-30}
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: store
+      POSTGRES_USER: store
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U store -d store"]
+      interval: 5s
+      retries: 20
+
+  # Run once per release, before the new backend starts.
+  release:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: infra/docker/backend.Dockerfile
+    # Root only here, to hand the new volumes to the unprivileged user the backend runs as.
+    user: root
+    command: sh -c "chown app:app media staticfiles && python manage.py migrate --noinput && python manage.py createcachetable && python manage.py collectstatic --noinput"
+    volumes:
+      - static:/app/staticfiles
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    restart: unless-stopped
+    volumes:
+      - media:/app/media
+    depends_on:
+      release:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/v1/health/', headers={'Host': 'backend'}), timeout=5)"
+      interval: 30s
+      retries: 3
+
+  jobs:
+    <<: *backend
+    restart: unless-stopped
+    command: jobs.sh
+    depends_on:
+      release:
+        condition: service_completed_successfully
+
+  frontend:
+    image: store-frontend:${APP_VERSION}
+    build:
+      context: .
+      dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        SITE_URL: https://${SITE_DOMAIN}
+        SITE_INDEXABLE: ${SITE_INDEXABLE:-false}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - static:/srv/static:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
+  # On demand: docker compose ... run --rm backup /scripts/backup.sh
+  backup:
+    image: postgres:18
+    profiles: [tools]
+    entrypoint: sh
+    environment:
+      PGHOST: db
+      PGDATABASE: store
+      PGUSER: store
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_DIR: /backups
+      MEDIA_DIR: /srv/media
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./infra/backup:/scripts:ro
+      - ./backups:/backups
+      - media:/srv/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:
+  static:
+  caddy_data:
+  caddy_config:
