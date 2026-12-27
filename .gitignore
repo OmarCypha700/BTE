@@ -22,6 +22,9 @@ backend/media/
 backend/staticfiles/
 *.log
 
+# SQLite test database
+*.sqlite3
+
 # Server-only files
 backups/
 production.env

@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -55,9 +56,11 @@ function Line({ line, item, items }) {
           <button
             type="button"
             onClick={() => saveCart(removeItem(items, item.variant_id))}
-            className="min-h-11 text-sm font-semibold text-brand underline"
+            aria-label={`Remove ${name} ${line?.label ?? ""}`.trim()}
+            title="Remove"
+            className="grid size-11 place-items-center rounded-md text-red-700 hover:bg-red-50"
           >
-            Remove<span className="sr-only"> {name}</span>
+            <Trash2 aria-hidden="true" className="size-5" />
           </button>
           {line?.line_total && <span className="ml-auto font-bold tabular-nums">{formatGHS(line.line_total)}</span>}
         </div>

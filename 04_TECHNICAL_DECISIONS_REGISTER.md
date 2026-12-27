@@ -70,6 +70,7 @@ Status labels: **Accepted** = initial project direction; **Provisional** = recom
 | TDR-064 | Revenue is money verified as paid, by payment date, excluding cancelled orders. Unpaid and to-refund amounts are shown apart. Exports hold no customer details. | Accepted | Figures match money received. | Refunds are recorded in the system. |
 | TDR-065 | Exact production versions are pinned in `requirements/constraints.txt` and `package-lock.json`. Pillow 13.0.0 has an open moderate advisory (GHSA-rr9w-vmjp-9cg9) with no fixed release. | Accepted | The affected function (`ImageMath`) is not used, and uploads are limited to JPEG, PNG and WEBP decoders. | A fixed Pillow is released. |
 | TDR-066 | Staff set the logo and one brand colour. The colour must be readable with white; SVG logos are refused; tab titles cache the store name for about a minute. | Accepted | Branding changes need no developer and cannot make buttons unreadable or carry scripts. | Titles lag a name change; a second colour or a favicon is not configurable. |
+| TDR-067 | A temporary tester site runs on free PythonAnywhere with SQLite, and Vercel, using `config.settings.testhost`. Owner decision, 2026-12-27. | Temporary | Lets testers reach the app at no cost. SQLite has no row locks, so this site does not prove behaviour under simultaneous orders. No real orders or payments. | Proper hosting is set up. |
 
 ## Mandatory implementation rules
 

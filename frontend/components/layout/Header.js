@@ -14,7 +14,7 @@ const iconLink = "grid size-11 place-items-center hover:text-brand";
 
 export function Header() {
   return (
-    <header>
+    <header className="site-header sticky top-0 z-20 bg-white shadow-xs">
       <div className="bg-ink text-white">
         <p className="shell flex min-h-9 items-center justify-center py-1.5 text-center text-xs sm:justify-start">
           <Suspense fallback={null}>

@@ -15,6 +15,16 @@
 }
 
 @layer base {
+  /* The shop header stays on screen, so scrolling to a link target or a focused field
+     must stop below it: the announcement bar plus the menu row, and a little space. */
+  html:has(.site-header) {
+    scroll-padding-top: 7rem;
+
+    @media (width >= 64rem) {
+      scroll-padding-top: 8rem;
+    }
+  }
+
   body {
     color: var(--color-ink);
     background: #fff;

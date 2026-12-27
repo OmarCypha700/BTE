@@ -63,7 +63,15 @@ TEMPLATES = [
 ]
 
 DATABASES = {"default": env.db("DATABASE_URL")}
-DATABASES["default"].setdefault("OPTIONS", {})["connect_timeout"] = 5
+options = DATABASES["default"].setdefault("OPTIONS", {})
+if "sqlite" in DATABASES["default"]["ENGINE"]:
+    # Test hosting only (TDR-067). SQLite cannot lock rows, so every transaction takes
+    # the write lock at the start and writers wait their turn.
+    options.update(transaction_mode="IMMEDIATE", timeout=20)
+    # An in-memory test database ignores the timeout, so tests use a file as the site does.
+    DATABASES["default"]["TEST"] = {"NAME": str(BASE_DIR / "test_db.sqlite3")}
+else:
+    options["connect_timeout"] = 5
 
 AUTH_USER_MODEL = "accounts.User"
 

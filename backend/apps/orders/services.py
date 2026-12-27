@@ -202,8 +202,10 @@ def place_order(data, key, customer=None):
     release_expired(list(quantities))
     with transaction.atomic():
         # A second request with the same key waits here, then finds the first order.
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(key)])
+        # SQLite needs no lock here: its transactions already run one writer at a time.
+        if connection.vendor == "postgresql":
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(key)])
         if existing := Order.objects.filter(idempotency_key=key).first():
             if existing.request_hash != request_hash:
                 raise ApiProblem(
