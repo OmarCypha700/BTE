@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 
+import { OrderDetailSkeleton } from "@/components/ui/Skeletons";
 import { OrderDetail } from "@/features/admin/OrderDetail";
+
+export const metadata = { title: "Order" };
 
 // Renders only after the browser's sign-in check, so instant-navigation validation cannot apply.
 export const instant = false;
@@ -13,7 +16,7 @@ async function Detail({ params }) {
 
 export default function Page({ params }) {
   return (
-    <Suspense fallback={<p role="status">Loading…</p>}>
+    <Suspense fallback={<OrderDetailSkeleton />}>
       <Detail params={params} />
     </Suspense>
   );

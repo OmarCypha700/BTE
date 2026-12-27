@@ -172,7 +172,7 @@ Base path: `/api/v1/`
 
 | Method | Endpoint | Purpose | Auth |
 |---|---|---|---|
-| GET | `/storefront/settings/` | `store_name`, `tagline`, `description`, `announcement`, `phone`, `whatsapp_number`, `email`, `address`, `social_links` (`label`, `url`), `approved_claims`. Logo and enabled options follow later | Public, safe fields only |
+| GET | `/storefront/settings/` | `store_name`, `tagline`, `description`, `announcement`, `phone`, `whatsapp_number`, `email`, `address`, `social_links` (`label`, `url`), `approved_claims`, `brand_color` (`#rrggbb` or blank), `logo_url` (or blank). Enabled options follow later | Public, safe fields only |
 | GET | `/catalog/categories/` | Active category tree/list | Public |
 | GET | `/catalog/brands/` | Active brands | Public |
 | GET | `/catalog/products/` | Product listing, filtering, sorting and pagination | Public |
@@ -354,7 +354,7 @@ Where this section differs from the proposal above, this section describes the c
 ### Public (no session or cookies)
 
 - `GET /delivery/options/`: `{methods, regions}`. With no active method, checkout is closed.
-- `POST /checkout/quote/`: `{items: [{variant_id, quantity}], delivery_method_id?, region?}`. Returns lines (each with `problem`: `unavailable`, `insufficient_stock`, `over_limit` or null), `subtotal`, `delivery_fee`, `grand_total`, `delivery_problem` and `quote_id`.
+- `POST /checkout/quote/`: `{items: [{variant_id, quantity}], delivery_method_id?, region?}`. Returns lines (each with the product's `category` slug, and `problem`: `unavailable`, `insufficient_stock`, `over_limit` or null), `subtotal`, `delivery_fee`, `grand_total`, `delivery_problem` and `quote_id`.
 - `POST /checkout/` with an `Idempotency-Key` UUID header: `{items, full_name, email, phone, delivery_method_id, address, notes, quote_id}`. Returns `{access_token, order}`; 201 when created, 200 for a repeat. 409 codes: `INSUFFICIENT_STOCK`, `PRICE_CHANGED`, `DELIVERY_UNAVAILABLE`, `KEY_REUSED`, `TOO_MANY_UNPAID`.
 - `GET /orders/{reference}/` with an `X-Order-Token` header. A wrong or missing token returns 404.
 - Limits: 5 of one item, 20 items an order, 3 unpaid orders a phone number.
@@ -423,6 +423,7 @@ Where this section differs from section 7, this section describes the code.
 
 - Public: `GET /storefront/pages/` and `pages/{slug}/` (approved only), `GET /storefront/banners/` (active and in date), `GET /catalog/sitemap/`.
 - Staff: `/admin/store-settings/` (GET, PATCH), `/admin/pages/` and `{slug}/` (PUT), `/admin/banners/` and `{id}/`. Store administrator only; every change is audited.
+- Branding: `brand_color` is set through the store settings PATCH and must reach 4.5:1 contrast with white. `/admin/store-logo/` takes PUT (multipart `image`; JPEG, PNG or WEBP, 5 MB) and DELETE.
 
 ## 14. Implemented in Phase 6
 

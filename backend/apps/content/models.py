@@ -1,7 +1,21 @@
+import re
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+
+
+def validate_brand_color(value):
+    """A #rrggbb colour dark enough to read: it carries white text and is used for links."""
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        raise ValidationError("Use a colour code such as #1558c0.")
+    channels = (int(value[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    # WCAG AA: a contrast of at least 4.5 to 1 against white.
+    if 1.05 / (luminance + 0.05) < 4.5:
+        raise ValidationError("This colour is too light to read with white. Choose a darker one.")
 
 
 class StoreSetting(models.Model):
@@ -14,6 +28,10 @@ class StoreSetting(models.Model):
     tagline = models.CharField(max_length=120, blank=True)
     description = models.CharField(max_length=300, blank=True)
     announcement = models.CharField(max_length=140, blank=True)
+
+    # Blank means the built-in blue and the store name in text.
+    brand_color = models.CharField(max_length=7, blank=True, validators=[validate_brand_color])
+    logo = models.ImageField(upload_to="branding/", blank=True)
 
     phone = models.CharField(max_length=20, blank=True)
     whatsapp_number = models.CharField(max_length=20, blank=True)

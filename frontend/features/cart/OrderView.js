@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { EmptyState, Skeleton } from "@/components/ui/States";
+import { OrderSkeleton } from "@/components/ui/Skeletons";
+import { EmptyState } from "@/components/ui/States";
 import { formatGHS } from "@/lib/money.mjs";
 import { formatWhen, orderStatus, paymentStatus } from "@/lib/order-status.mjs";
 import { shopApi } from "@/lib/shop-api";
@@ -111,7 +112,7 @@ export function OrderView({ reference }) {
       </div>
     );
   }
-  if (!order) return <Skeleton className="shell mt-6 h-96 rounded-xl" />;
+  if (!order) return <OrderSkeleton />;
 
   const waiting = order.status === "pending_payment";
   const paid = order.payment_status === "paid";
@@ -137,10 +138,10 @@ export function OrderView({ reference }) {
           </p>
           {order.can_pay && (
             <div className="mt-3 flex flex-wrap gap-3">
-              <Button onClick={pay} disabled={paying || confirming} className="disabled:opacity-50">
+              <Button onClick={pay} disabled={paying || confirming}>
                 {paying ? "Opening Paystack…" : `Pay ${formatGHS(order.grand_total)}`}
               </Button>
-              <Button variant="outline" onClick={checkNow} disabled={paying || confirming} className="disabled:opacity-50">
+              <Button variant="outline" onClick={checkNow} disabled={paying || confirming}>
                 I have paid, check again
               </Button>
             </div>

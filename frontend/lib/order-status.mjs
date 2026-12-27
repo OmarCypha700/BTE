@@ -17,3 +17,8 @@ export function formatWhen(iso) {
     timeZone: "Africa/Accra",
   }).format(new Date(iso));
 }
+
+/** A calendar day such as "2026-12-26". Ghana is on GMT, so no shift applies. */
+export function formatDay(day) {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Accra" }).format(new Date(day));
+}

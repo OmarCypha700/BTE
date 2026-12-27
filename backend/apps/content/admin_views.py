@@ -33,14 +33,47 @@ class StoreSettingsView(StaffView):
 
     @transaction.atomic
     def patch(self, request):
-        setting, _ = StoreSetting.objects.select_for_update().get_or_create(
-            pk=StoreSetting.SINGLETON_ID
-        )
+        setting = locked_settings()
         serializer = StoreSettingSerializer(setting, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         record(request.user, "settings.update", setting, changes(serializer.validated_data))
         return Response(serializer.data)
+
+
+def locked_settings():
+    setting, _ = StoreSetting.objects.select_for_update().get_or_create(
+        pk=StoreSetting.SINGLETON_ID
+    )
+    return setting
+
+
+def replace_logo(user, setting, logo):
+    """Save the new logo (or none) and remove the old file once that is committed."""
+    old, storage = setting.logo.name, setting.logo.storage
+    setting.logo = logo
+    setting.save()
+    if old:
+        transaction.on_commit(lambda: storage.delete(old))
+    record(user, "settings.logo", setting, {"logo": setting.logo.name})
+    return Response(StoreSettingSerializer(setting).data)
+
+
+class StoreLogoView(StaffView):
+    perms = {"PUT": "content.change_storesetting", "DELETE": "content.change_storesetting"}
+    parser_classes = [MultiPartParser]
+
+    @transaction.atomic
+    def put(self, request):
+        upload = request.FILES.get("image")
+        if not upload:
+            raise ValidationError({"image": "Choose a picture."})
+        _, small = process_upload(upload)
+        return replace_logo(request.user, locked_settings(), small)
+
+    @transaction.atomic
+    def delete(self, request):
+        return replace_logo(request.user, locked_settings(), "")
 
 
 def page_or_blank(slug):

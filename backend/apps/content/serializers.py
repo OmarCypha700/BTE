@@ -23,6 +23,7 @@ class PublicStoreSettingSerializer(serializers.ModelSerializer):
 
     social_links = serializers.SerializerMethodField()
     approved_claims = serializers.SerializerMethodField()
+    logo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = StoreSetting
@@ -31,6 +32,8 @@ class PublicStoreSettingSerializer(serializers.ModelSerializer):
             "tagline",
             "description",
             "announcement",
+            "brand_color",
+            "logo_url",
             "phone",
             "whatsapp_number",
             "email",
@@ -38,6 +41,9 @@ class PublicStoreSettingSerializer(serializers.ModelSerializer):
             "social_links",
             "approved_claims",
         ]
+
+    def get_logo_url(self, obj):
+        return obj.logo.url if obj.logo else ""
 
     def get_social_links(self, obj):
         return [
@@ -54,10 +60,16 @@ INTERNAL_PATH = re.compile(r"^/(?![/\\])[A-Za-z0-9/_\-?=&.%#]*$")
 
 
 class StoreSettingSerializer(serializers.ModelSerializer):
+    logo_url = serializers.SerializerMethodField()
+
     class Meta:
         model = StoreSetting
-        exclude = ["id"]
+        # The logo is only set through its own endpoint, which re-encodes the upload.
+        exclude = ["id", "logo"]
         read_only_fields = ["updated_at"]
+
+    def get_logo_url(self, obj):
+        return obj.logo.url if obj.logo else ""
 
 
 class SectionSerializer(serializers.Serializer):

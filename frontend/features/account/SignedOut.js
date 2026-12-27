@@ -33,7 +33,7 @@ export function SignedOut() {
         <Field label="Password" name="password" type="password" required maxLength={128} autoComplete={creating ? "new-password" : "current-password"} error={fields.password} />
         {creating && <p className="text-sm text-muted">At least 8 characters, not a common password and not only numbers.</p>}
         <Problem error={action.error} />
-        <Button type="submit" disabled={action.busy} className="w-full disabled:opacity-50">
+        <Button type="submit" disabled={action.busy} className="w-full">
           {action.busy ? "Please wait…" : creating ? "Create account" : "Sign in"}
         </Button>
       </form>

@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { FormsSkeleton } from "@/components/ui/Skeletons";
 import { staffApi } from "@/lib/staff-api";
 
 import { ErrorBox, Field, input, Status, useAction, useApi } from "./ui";
@@ -34,7 +36,7 @@ const CLAIMS = [
 function StoreDetails() {
   const { data, error } = useApi("/admin/store-settings/");
   const action = useAction();
-  if (!data) return <ErrorBox error={error} />;
+  if (!data) return error ? <ErrorBox error={error} /> : <FormsSkeleton fields={6} />;
 
   function submit(event) {
     event.preventDefault();
@@ -65,6 +67,86 @@ function StoreDetails() {
       </Button>
       <Status action={action} />
     </form>
+  );
+}
+
+function Branding() {
+  const { data, error, reload } = useApi("/admin/store-settings/");
+  if (!data) return error ? <ErrorBox error={error} /> : <FormsSkeleton fields={6} />;
+  return <BrandingForms data={data} onSaved={reload} />;
+}
+
+function BrandingForms({ data, onSaved }) {
+  const [custom, setCustom] = useState(Boolean(data.brand_color));
+  const [color, setColor] = useState(data.brand_color || "#1558c0");
+  const colorAction = useAction();
+  const logoAction = useAction();
+
+  function saveColor(event) {
+    event.preventDefault();
+    colorAction.run(async () => {
+      await staffApi("/admin/store-settings/", { method: "PATCH", body: { brand_color: custom ? color : "" } });
+      // The whole site takes its colour from the server, so load it again.
+      window.location.reload();
+    });
+  }
+  function saveLogo(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = new FormData(form);
+    logoAction.run(async () => {
+      await staffApi("/admin/store-logo/", { method: "PUT", body });
+      form.reset();
+      onSaved();
+    });
+  }
+  const removeLogo = () =>
+    logoAction.run(async () => {
+      await staffApi("/admin/store-logo/", { method: "DELETE" });
+      onSaved();
+    }, "Logo removed.");
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={saveLogo} className={box}>
+        <h2 className="text-lg font-semibold">Logo</h2>
+        {data.logo_url ? (
+          <Image src={data.logo_url} alt="Current logo" width={160} height={40} unoptimized className="h-11 w-auto max-w-full object-contain" />
+        ) : (
+          <p className="text-sm text-muted">No logo yet. The store name is shown as text.</p>
+        )}
+        <Field label="JPEG, PNG or WEBP, up to 5 MB. A wide logo on a transparent background works best.">
+          <input name="image" type="file" required accept="image/jpeg,image/png,image/webp" className={`${input} py-2`} />
+        </Field>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={logoAction.busy}>
+            Upload logo
+          </Button>
+          {data.logo_url && (
+            <Button variant="outline" onClick={removeLogo} disabled={logoAction.busy}>
+              Remove logo
+            </Button>
+          )}
+        </div>
+        <Status action={logoAction} />
+      </form>
+      <form onSubmit={saveColor} className={box}>
+        <h2 className="text-lg font-semibold">Brand colour</h2>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={custom} onChange={(event) => setCustom(event.target.checked)} />
+          Use my own colour instead of the standard blue
+        </label>
+        {custom && (
+          <Field label="Colour for buttons and links. It must be dark enough to read with white.">
+            <input type="color" value={color} onChange={(event) => setColor(event.target.value)} className="h-11 w-24 rounded-md border border-field" />
+          </Field>
+        )}
+        <Button type="submit" disabled={colorAction.busy}>
+          Save colour
+        </Button>
+        <Status action={colorAction} />
+      </form>
+    </div>
   );
 }
 
@@ -137,6 +219,7 @@ function Pages() {
   return (
     <div className="space-y-3">
       <ErrorBox error={error} />
+      {!data && !error && <FormsSkeleton fields={2} />}
       {data && (
         <Field label="Page">
           <select
@@ -232,6 +315,7 @@ function Banners() {
   return (
     <div className="space-y-4">
       <ErrorBox error={error} />
+      {!data && !error && <FormsSkeleton fields={6} />}
       {data?.map((banner) => <BannerForm key={banner.id} banner={banner} onSaved={reload} />)}
       {data && (
         <>
@@ -243,7 +327,7 @@ function Banners() {
   );
 }
 
-const TABS = { details: ["Store details", StoreDetails], pages: ["Pages", Pages], banners: ["Homepage banners", Banners] };
+const TABS = { details: ["Store details", StoreDetails], branding: ["Logo and colour", Branding], pages: ["Pages", Pages], banners: ["Homepage banners", Banners] };
 
 export function Content() {
   const [tab, setTab] = useState("details");

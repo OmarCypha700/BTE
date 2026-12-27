@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/States";
+import { OrderSkeleton } from "@/components/ui/Skeletons";
 import { OrderView } from "@/features/cart/OrderView";
 
 export const metadata = { title: "Your order", referrer: "no-referrer", robots: { index: false, follow: false } };
@@ -12,7 +12,7 @@ async function Order({ params }) {
 
 export default function Page({ params }) {
   return (
-    <Suspense fallback={<Skeleton className="shell mt-6 h-96" />}>
+    <Suspense fallback={<OrderSkeleton />}>
       <Order params={params} />
     </Suspense>
   );

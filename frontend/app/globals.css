@@ -8,6 +8,8 @@
   --color-muted: #5b6472;
   --color-soft: #f4f6f8;
   --color-line: #e5e7eb;
+  /* Edges of fields, which need 3:1 against the page. --color-line is for dividers. */
+  --color-field: #7a8394;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-display-serif), Georgia, serif;
 }
@@ -43,6 +45,64 @@
 /* Focused by script after a page change; a ring around the whole page would be noise. */
 main:focus {
   outline: none;
+}
+
+/* A table with the "stack" class becomes one block per row on narrow screens,
+   each cell labelled from data-label. Roles in the markup keep table semantics. */
+@media (width < 48rem) {
+  table.stack,
+  table.stack tbody,
+  table.stack tr,
+  table.stack td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  table.stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table.stack tr {
+    border-bottom: 1px solid var(--color-line);
+    padding-block: 0.5rem;
+  }
+
+  table.stack td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.25rem 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  table.stack td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  table.stack td:empty {
+    display: none;
+  }
+}
+
+/* Account dropdown: beside its button, flipping when there is no room. Without
+   anchor positioning it stays centred, which is the browser's default. */
+@supports (position-area: block-end) {
+  .menu-popover:popover-open {
+    inset: auto;
+    margin: 0.25rem;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
 }
 
 /* Modal dialogs: keep scrolling inside them and slide or fade in. */

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { RowsSkeleton } from "@/components/ui/Skeletons";
 import { useAction, useApi } from "@/features/admin/ui";
 import { staffApi } from "@/lib/staff-api";
 
@@ -86,6 +87,7 @@ export function Addresses() {
         Saved addresses
       </h2>
       <Problem error={error ?? action.error} />
+      {!data && !error && <RowsSkeleton count={2} className="h-28" />}
       {data?.length === 0 && <p className="mb-3 text-muted">You have no saved addresses.</p>}
       <ul className="mb-3 grid gap-3 sm:grid-cols-2">
         {data?.map((address) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { RowsSkeleton } from "@/components/ui/Skeletons";
 import { staffApi } from "@/lib/staff-api";
 
 import { ErrorBox, input, Status, useAction, useApi } from "./ui";
@@ -24,6 +25,7 @@ function Manager({ title, resource }) {
     <section aria-label={title} className="rounded-xl border border-line p-4">
       <h2 className="mb-3 text-lg font-semibold">{title}</h2>
       <ErrorBox error={error} />
+      {!data && !error && <RowsSkeleton />}
       <ul className="space-y-2">
         {data?.map((item) => (
           <li key={item.id}>

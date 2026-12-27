@@ -1,24 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { AdminSkeleton } from "@/components/ui/Skeletons";
 import { staffApi } from "@/lib/staff-api";
 
+import { AdminNav } from "./AdminNav";
 import { ErrorBox, Field, input, useAction } from "./ui";
-
-const links = [
-  ["/admin/overview", "Overview"],
-  ["/admin/orders", "Orders"],
-  ["/admin/products", "Products"],
-  ["/admin/inventory", "Inventory"],
-  ["/admin/catalogue", "Categories and brands"],
-  ["/admin/delivery", "Delivery"],
-  ["/admin/content", "Content"],
-  ["/admin/reports", "Reports"],
-];
 
 function SignIn({ onSignedIn }) {
   const action = useAction();
@@ -69,34 +59,16 @@ export function AdminShell({ children }) {
     setUser(null);
   }
 
-  if (user === undefined) return <p className="p-8" role="status">Loading…</p>;
+  if (user === undefined) {
+    return <AdminSkeleton path={pathname} />;
+  }
   // Signing in happens in place, so there is no redirect target to tamper with.
   if (user === null) return <SignIn onSignedIn={setUser} />;
 
   return (
-    <>
-      <header className="border-b border-line bg-soft">
-        <div className="shell flex flex-wrap items-center gap-x-5 py-2">
-          <p className="font-bold">Store admin</p>
-          <nav aria-label="Admin" className="flex flex-wrap gap-x-4">
-            {links.map(([href, label]) => (
-              <Link key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm font-semibold aria-[current=page]:text-brand">
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <Link href="/" className="inline-flex min-h-11 items-center underline">
-              View store
-            </Link>
-            <span className="hidden text-muted md:inline">{user.email}</span>
-            <Button variant="outline" onClick={signOut}>
-              Sign out
-            </Button>
-          </div>
-        </div>
-      </header>
-      <main className="shell flex-1 py-6">{children}</main>
-    </>
+    <div className="flex-1 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <AdminNav user={user} onSignOut={signOut} />
+      <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 lg:px-8">{children}</main>
+    </div>
   );
 }

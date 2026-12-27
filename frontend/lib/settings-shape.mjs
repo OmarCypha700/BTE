@@ -19,6 +19,11 @@ export function normaliseSettings(data) {
       typeof source[field] === "string" ? source[field].trim() : "",
     ]),
   );
+  // Goes into a <style> element and an image address, so only the exact shapes pass.
+  const color = String(source.brand_color ?? "");
+  settings.brand_color = /^#[0-9a-f]{6}$/i.test(color) ? color : "";
+  const logo = String(source.logo_url ?? "");
+  settings.logo_url = /^\/media\/[\w./-]+$/.test(logo) ? logo : "";
   settings.social_links = (Array.isArray(source.social_links) ? source.social_links : []).filter(
     (link) => link && typeof link.label === "string" && /^https?:\/\//i.test(link.url),
   );

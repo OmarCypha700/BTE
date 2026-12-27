@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { cache } from "react";
 
@@ -24,6 +25,25 @@ export const getStoreSettings = cache(async () => {
     return normaliseSettings(null);
   }
 });
+
+/**
+ * The store name for tab titles. Cached, because metadata read per request would
+ * block pages that are otherwise prerendered: a new name shows within minutes.
+ */
+export async function getStoreName() {
+  "use cache";
+  cacheLife("minutes");
+  try {
+    const response = await fetch(`${backendOrigin()}/api/v1/storefront/settings/`, {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return normaliseSettings(await response.json()).store_name;
+  } catch (error) {
+    console.warn("Store name unavailable for titles:", error.message);
+    return "";
+  }
+}
 
 /** Missing owner input is flagged in development and hidden in production. */
 export const showPending = process.env.NODE_ENV !== "production";

@@ -46,7 +46,7 @@ export function SearchDialog() {
               required
               maxLength={100}
               placeholder="Product, model or brand"
-              className="min-h-11 min-w-0 flex-1 rounded-md border border-line px-3"
+              className="min-h-11 min-w-0 flex-1 rounded-md border border-field px-3"
             />
             <Button type="submit">Search</Button>
           </form>

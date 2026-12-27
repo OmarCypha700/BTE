@@ -56,7 +56,7 @@ def build_quote(quantities, method=None, region="", stock=None):
         for variant in ProductVariant.objects.filter(
             id__in=quantities, is_active=True, product__in=Product.objects.visible()
         )
-        .select_related("product__brand", "inventory")
+        .select_related("product__brand", "product__category", "inventory")
         .prefetch_related("product__images")
     }
     lines, subtotal = [], Decimal("0.00")
@@ -86,6 +86,7 @@ def build_quote(quantities, method=None, region="", stock=None):
             "name": variant.product.name,
             "slug": variant.product.slug,
             "label": variant.label,
+            "category": variant.product.category.slug,
             "sku": variant.sku,
             "is_sample": variant.product.is_demo,
             "image_url": image.thumbnail.url if image else "",

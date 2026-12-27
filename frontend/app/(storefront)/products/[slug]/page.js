@@ -4,7 +4,8 @@ import { Suspense } from "react";
 
 import { ButtonLink } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Section";
-import { EmptyState, Skeleton } from "@/components/ui/States";
+import { ProductSkeleton } from "@/components/ui/Skeletons";
+import { EmptyState } from "@/components/ui/States";
 import { artKind, ProductGrid } from "@/features/catalog/ProductCard";
 import { Gallery, VariantPicker } from "@/features/catalog/ProductView";
 import { apiGet } from "@/lib/api";
@@ -128,7 +129,7 @@ async function Product({ params, searchParams }) {
 
 export default function Page(props) {
   return (
-    <Suspense fallback={<Skeleton className="shell mt-6 h-96" />}>
+    <Suspense fallback={<ProductSkeleton />}>
       <Product {...props} />
     </Suspense>
   );

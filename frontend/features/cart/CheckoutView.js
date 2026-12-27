@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { EmptyState, Skeleton } from "@/components/ui/States";
+import { CheckoutSkeleton } from "@/components/ui/Skeletons";
+import { EmptyState } from "@/components/ui/States";
 import { useSession } from "@/features/account/session";
 import { formatGHS } from "@/lib/money.mjs";
 import { shopApi } from "@/lib/shop-api";
@@ -14,7 +15,7 @@ import { problemText, Totals } from "./lines";
 import { saveCart, useCart } from "./store";
 import { useQuote } from "./useQuote";
 
-const input = "mt-1 min-h-11 w-full rounded-md border border-line bg-white px-3 text-base";
+const input = "mt-1 min-h-11 w-full rounded-md border border-field bg-white px-3 text-base";
 
 function Field({ label, name, error, className = "", children, ...props }) {
   return (
@@ -89,7 +90,7 @@ export function CheckoutView() {
   const { quote, error: quoteError, current, refresh } = useQuote(items, method?.id, needsAddress ? region : "");
 
   if (placed) return <p role="status" className="shell py-10">Order placed. Opening it…</p>;
-  if (items === null || session === undefined || (user && loaded === null) || (!options.data && !options.error)) return <Skeleton className="shell mt-6 h-96 rounded-xl" />;
+  if (items === null || session === undefined || (user && loaded === null) || (!options.data && !options.error)) return <CheckoutSkeleton />;
   if (items.length === 0) {
     return <Notice title="Your cart is empty" text="Add something before checking out." href="/shop" action="Continue shopping" />;
   }
@@ -242,7 +243,7 @@ export function CheckoutView() {
             {(error ?? quoteError) && <p>{(error ?? quoteError).message}</p>}
             {problems.length > 0 && <p>Change your cart to continue.</p>}
           </div>
-          <Button type="submit" disabled={busy || !ready} className="w-full disabled:cursor-not-allowed disabled:opacity-50">
+          <Button type="submit" disabled={busy || !ready} className="w-full">
             {busy ? "Placing order…" : "Place order"}
           </Button>
           <ButtonLink href="/cart" variant="outline" className="w-full">

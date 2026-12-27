@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { TableSkeleton } from "@/components/ui/Skeletons";
 import { formatGHS } from "@/lib/money.mjs";
 import { formatWhen, orderStatus, paymentStatus } from "@/lib/order-status.mjs";
 
@@ -20,7 +21,7 @@ export function OrderList({ attention = false }) {
     setFilters(Object.fromEntries(new FormData(event.currentTarget)));
   }
   const select = (name, label, options) => (
-    <select name={name} aria-label={label} className={`${input} mt-0 w-auto`}>
+    <select name={name} aria-label={label} className={`${input} mt-0 w-auto!`}>
       <option value="">{label}: any</option>
       {Object.entries(options).map(([value, text]) => (
         <option key={value} value={value}>
@@ -44,33 +45,33 @@ export function OrderList({ attention = false }) {
         <Button type="submit">Apply</Button>
       </form>
       <ErrorBox error={error} />
-      {!data && !error && <p role="status">Loading…</p>}
+      {!data && !error && <TableSkeleton />}
       {data?.results.length === 0 && <p className="rounded-xl bg-soft p-6">No orders found.</p>}
       {data?.results.length > 0 && (
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Order table">
-          <table className="w-full min-w-[44rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-line">
+          <table role="table" className="stack w-full text-left text-sm md:min-w-[44rem]">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-line">
                 {["Reference", "Placed", "Customer", "Status", "Payment", "Total"].map((heading) => (
-                  <th key={heading} className="p-2">
+                  <th key={heading} role="columnheader" className="p-2">
                     {heading}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {data.results.map((order) => (
-                <tr key={order.id} className="border-b border-line">
-                  <td className="p-2">
+                <tr key={order.id} role="row" className="border-b border-line">
+                  <td role="cell" data-label="Reference" className="p-2">
                     <Link href={`/admin/orders/${order.id}`} className="inline-flex min-h-9 items-center font-semibold text-brand underline">
                       {order.reference}
                     </Link>
                   </td>
-                  <td className="p-2">{formatWhen(order.created_at)}</td>
-                  <td className="p-2">{order.customer_name}</td>
-                  <td className="p-2">{orderStatus[order.status]}</td>
-                  <td className="p-2">{paymentStatus[order.payment_status]}</td>
-                  <td className="p-2 tabular-nums">{formatGHS(order.grand_total)}</td>
+                  <td role="cell" data-label="Placed" className="p-2">{formatWhen(order.created_at)}</td>
+                  <td role="cell" data-label="Customer" className="p-2">{order.customer_name}</td>
+                  <td role="cell" data-label="Status" className="p-2">{orderStatus[order.status]}</td>
+                  <td role="cell" data-label="Payment" className="p-2">{paymentStatus[order.payment_status]}</td>
+                  <td role="cell" data-label="Total" className="p-2 tabular-nums">{formatGHS(order.grand_total)}</td>
                 </tr>
               ))}
             </tbody>

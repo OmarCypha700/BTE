@@ -17,9 +17,12 @@ export async function Categories() {
   return (
     <>
       <CategoryShortcuts categories={data} />
-      <Section id="popular" title="Popular categories" href="/shop">
-        <CategoryTiles categories={data} />
-      </Section>
+      {/* On phones the shortcuts above already list the same categories. */}
+      <div className="hidden sm:block">
+        <Section id="popular" title="Popular categories" href="/shop">
+          <CategoryTiles categories={data} />
+        </Section>
+      </div>
     </>
   );
 }

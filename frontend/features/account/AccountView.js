@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/States";
+import { AccountSkeleton, RowsSkeleton } from "@/components/ui/Skeletons";
 import { Pager, useAction, useApi } from "@/features/admin/ui";
 import { formatGHS } from "@/lib/money.mjs";
 import { formatWhen, orderStatus, paymentStatus } from "@/lib/order-status.mjs";
@@ -24,6 +24,7 @@ function Orders() {
         Your orders
       </h2>
       <Problem error={error} />
+      {!data && !error && <RowsSkeleton />}
       {data?.results.length === 0 && <p className="text-muted">Orders you place while signed in appear here.</p>}
       <ul className="divide-y divide-line">
         {data?.results.map((order) => (
@@ -104,7 +105,7 @@ function PasswordForm() {
 export function AccountView() {
   const session = useSession();
   const action = useAction();
-  if (session === undefined) return <Skeleton className="shell mt-6 h-96 rounded-xl" />;
+  if (session === undefined) return <AccountSkeleton />;
   const { user } = session;
   if (!user) return <SignedOut />;
 

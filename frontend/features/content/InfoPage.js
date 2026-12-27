@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/States";
+import { ArticleSkeleton } from "@/components/ui/Skeletons";
 import { apiGet } from "@/lib/api";
 import { noIndex, pageMetadata } from "@/lib/seo.mjs";
 
@@ -52,7 +52,7 @@ async function Content({ slug, title }) {
 export function InfoPage(props) {
   return (
     <div className="shell max-w-3xl py-8">
-      <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
+      <Suspense fallback={<ArticleSkeleton />}>
         <Content {...props} />
       </Suspense>
     </div>

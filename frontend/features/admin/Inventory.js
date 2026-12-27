@@ -3,9 +3,10 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { TableSkeleton } from "@/components/ui/Skeletons";
 import { staffApi } from "@/lib/staff-api";
 
-import { ErrorBox, Field, input, Pager, Status, useAction, useApi } from "./ui";
+import { ErrorBox, input, Pager, useAction, useApi } from "./ui";
 
 const labels = { in_stock: "In stock", low_stock: "Low stock", out_of_stock: "Out of stock" };
 
@@ -27,29 +28,54 @@ function StockRow({ item, onSaved }) {
       onSaved();
     });
   }
+  const form = `stock-${item.variant_id}`;
+  const cell = "p-2 align-top";
   return (
-    <li className="rounded-xl border border-line p-4">
-      <p className="font-semibold break-words">{item.product}</p>
-      <p className="text-sm text-muted">
-        {item.sku} · {item.label} · <strong>{labels[item.status]}</strong>
-        {item.quantity_reserved > 0 && ` · ${item.quantity_reserved} held for unpaid orders`}
-      </p>
-      <form onSubmit={submit} aria-label={`Stock for ${item.sku}`} className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-[8rem_8rem_1fr_auto] md:items-end">
-        <Field label="Quantity">
-          <input key={item.quantity_on_hand} name="quantity_on_hand" type="number" min={item.quantity_reserved} required defaultValue={item.quantity_on_hand} className={input} />
-        </Field>
-        <Field label="Low stock at">
-          <input name="low_stock_threshold" type="number" min={0} required defaultValue={item.low_stock_threshold} className={input} />
-        </Field>
-        <Field label="Reason for change" className="col-span-2 md:col-span-1">
-          <input name="reason" required minLength={3} maxLength={200} className={input} />
-        </Field>
-        <Button type="submit" disabled={action.busy}>
-          Save
-        </Button>
-      </form>
-      <Status action={action} />
-    </li>
+    <>
+      <tr role="row" className="border-b border-line">
+        <td role="cell" className={cell}>
+          <div className="text-left">
+            <p className="font-semibold break-words">{item.product}</p>
+            <p className="text-muted">{item.label}</p>
+            <p className="text-xs break-all text-muted">{item.sku}</p>
+          </div>
+        </td>
+        <td role="cell" data-label="Status" className={cell}>
+          <div>
+            <p className="font-semibold">{labels[item.status]}</p>
+            {item.quantity_reserved > 0 && <p className="text-muted">{item.quantity_reserved} held for unpaid orders</p>}
+          </div>
+        </td>
+        <td role="cell" data-label="Quantity" className={cell}>
+          <input key={item.quantity_on_hand} form={form} aria-label={`Quantity, ${item.sku}`} name="quantity_on_hand" type="number" min={item.quantity_reserved} required defaultValue={item.quantity_on_hand} className={`${input} mt-0 w-24!`} />
+        </td>
+        <td role="cell" data-label="Low stock at" className={cell}>
+          <input form={form} aria-label={`Low stock at, ${item.sku}`} name="low_stock_threshold" type="number" min={0} required defaultValue={item.low_stock_threshold} className={`${input} mt-0 w-24!`} />
+        </td>
+        <td role="cell" data-label="Reason" className={cell}>
+          <input form={form} aria-label={`Reason for change, ${item.sku}`} name="reason" required minLength={3} maxLength={200} className={`${input} mt-0`} />
+        </td>
+        <td role="cell" className={cell}>
+          <div className="ml-auto text-right">
+            <form id={form} onSubmit={submit} aria-label={`Stock for ${item.sku}`}>
+              <Button type="submit" disabled={action.busy} aria-label={`Save ${item.sku}`}>
+                Save
+              </Button>
+            </form>
+            <p role="status" className="mt-1 font-semibold text-green-800">
+              {action.done}
+            </p>
+          </div>
+        </td>
+      </tr>
+      {action.error && (
+        <tr role="row">
+          <td role="cell" colSpan={6} className="p-2">
+            <ErrorBox error={action.error} />
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
@@ -70,13 +96,29 @@ export function Inventory() {
         <Button type="submit">Search</Button>
       </form>
       <ErrorBox error={error} />
-      {!data && !error && <p role="status">Loading…</p>}
+      {!data && !error && <TableSkeleton fields />}
       {data?.results.length === 0 && <p className="rounded-xl bg-soft p-6">No stock records found.</p>}
-      <ul className="space-y-3">
-        {data?.results.map((item) => (
-          <StockRow key={item.variant_id} item={item} onSaved={reload} />
-        ))}
-      </ul>
+      {data?.results.length > 0 && (
+        <table role="table" aria-label="Stock" className="stack w-full text-left text-sm">
+          <thead role="rowgroup">
+            <tr role="row" className="border-b border-line">
+              {["Product", "Status", "Quantity", "Low stock at", "Reason for change"].map((heading) => (
+                <th key={heading} role="columnheader" scope="col" className="p-2">
+                  {heading}
+                </th>
+              ))}
+              <th role="columnheader" scope="col" className="p-2">
+                <span className="sr-only">Save</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {data.results.map((item) => (
+              <StockRow key={item.variant_id} item={item} onSaved={reload} />
+            ))}
+          </tbody>
+        </table>
+      )}
       <Pager data={data} page={page} setPage={setPage} />
     </>
   );

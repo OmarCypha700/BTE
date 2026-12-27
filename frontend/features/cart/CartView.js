@@ -3,8 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { DeviceArt } from "@/components/art/DeviceArt";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { EmptyState, Skeleton } from "@/components/ui/States";
+import { CartBodySkeleton, CartSkeleton } from "@/components/ui/Skeletons";
+import { EmptyState } from "@/components/ui/States";
+import { artKind } from "@/features/catalog/ProductCard";
 import { MAX_QUANTITY, removeItem, setQuantity } from "@/lib/cart.mjs";
 import { formatGHS } from "@/lib/money.mjs";
 
@@ -19,7 +22,7 @@ function Line({ line, item, items }) {
       {line?.image_url ? (
         <Image src={line.image_url} alt="" width={80} height={80} unoptimized className="size-20 shrink-0 rounded-lg bg-soft object-contain" />
       ) : (
-        <div aria-hidden="true" className="size-20 shrink-0 rounded-lg bg-soft" />
+        <DeviceArt kind={artKind(line?.category)} className="size-20 shrink-0 rounded-lg bg-soft p-2" />
       )}
       <div className="min-w-0 flex-1">
         <p className="font-semibold break-words">
@@ -41,7 +44,7 @@ function Line({ line, item, items }) {
                 value={item.quantity}
                 onChange={(event) => saveCart(setQuantity(items, item.variant_id, Number(event.target.value)))}
                 aria-label={`Quantity of ${name} ${line?.label ?? ""}`}
-                className="min-h-11 rounded-md border border-line bg-white px-3"
+                className="min-h-11 rounded-md border border-field bg-white px-3"
               >
                 {Array.from({ length: MAX_QUANTITY }, (_, index) => index + 1).map((value) => (
                   <option key={value}>{value}</option>
@@ -67,7 +70,7 @@ export function CartView() {
   const items = useCart();
   const { quote, error, current, refresh } = useQuote(items);
 
-  if (items === null) return <Skeleton className="shell mt-6 h-64 rounded-xl" />;
+  if (items === null) return <CartSkeleton />;
   if (items.length === 0) {
     return (
       <div className="shell py-10">
@@ -92,7 +95,7 @@ export function CartView() {
           </Button>
         </div>
       )}
-      {!quote && !error && <p role="status">Checking prices and stock…</p>}
+      {!quote && !error && <CartBodySkeleton />}
       {quote && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <ul className="space-y-3">

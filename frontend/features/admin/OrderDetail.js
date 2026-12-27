@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { OrderDetailSkeleton } from "@/components/ui/Skeletons";
 import { formatGHS } from "@/lib/money.mjs";
 import { formatWhen, orderStatus, paymentStatus } from "@/lib/order-status.mjs";
 import { staffApi } from "@/lib/staff-api";
@@ -24,7 +25,7 @@ export function OrderDetail({ id }) {
   const [note, setNote] = useState("");
 
   if (error) return <ErrorBox error={error} />;
-  if (!order) return <p role="status">Loading…</p>;
+  if (!order) return <OrderDetailSkeleton />;
 
   const move = (to) => {
     if (to === "cancelled" && !window.confirm("Cancel this order?")) return;

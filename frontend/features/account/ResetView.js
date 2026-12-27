@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/States";
+import { ResetSkeleton } from "@/components/ui/Skeletons";
 import { useAction } from "@/features/admin/ui";
 import { staffApi } from "@/lib/staff-api";
 
@@ -28,7 +28,7 @@ export function ResetView() {
   const fields = action.error?.details ?? {};
   const choosing = Boolean(link.get("uid") && link.get("token"));
 
-  if (session === undefined) return <Skeleton className="shell mt-6 h-64 rounded-xl" />;
+  if (session === undefined) return <ResetSkeleton />;
 
   function submit(event) {
     event.preventDefault();
@@ -59,7 +59,7 @@ export function ResetView() {
             <Field label="Email" name="email" type="email" required autoComplete="username" error={fields.email} />
           )}
           <Problem error={action.error} />
-          <Button type="submit" disabled={action.busy} className="w-full disabled:opacity-50">
+          <Button type="submit" disabled={action.busy} className="w-full">
             {choosing ? "Save new password" : "Send the link"}
           </Button>
         </form>

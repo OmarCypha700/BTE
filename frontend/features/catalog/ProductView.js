@@ -105,7 +105,7 @@ export function VariantPicker({ variants, initialSku }) {
       <Button
         onClick={add}
         disabled={cart === null || soldOut || inCart >= MAX_QUANTITY}
-        className="mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-5 w-full"
       >
         {soldOut ? "Out of stock" : "Add to cart"}
       </Button>

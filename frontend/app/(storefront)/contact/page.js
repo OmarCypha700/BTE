@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/States";
+import { ContactSkeleton } from "@/components/ui/Skeletons";
 import { ContactDetails } from "@/features/content/ContactDetails";
 import { pageMetadata } from "@/lib/seo.mjs";
 
@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <div className="shell max-w-3xl py-8">
       <h1 className="mb-6 text-2xl font-semibold sm:text-3xl">Contact us</h1>
-      <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
+      <Suspense fallback={<ContactSkeleton />}>
         <ContactDetails />
       </Suspense>
     </div>

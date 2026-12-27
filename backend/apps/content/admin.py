@@ -7,6 +7,9 @@ from .models import StoreSetting
 class StoreSettingAdmin(admin.ModelAdmin):
     """Superuser only until the staff dashboard gets its own roles."""
 
+    # Uploads go through the staff screen, which re-encodes them.
+    exclude = ["logo"]
+
     def has_module_permission(self, request):
         return request.user.is_superuser
 

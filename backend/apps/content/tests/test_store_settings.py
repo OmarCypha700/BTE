@@ -29,6 +29,8 @@ def test_exposes_only_listed_fields(client):
         "tagline",
         "description",
         "announcement",
+        "brand_color",
+        "logo_url",
         "phone",
         "whatsapp_number",
         "email",

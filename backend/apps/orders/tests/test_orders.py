@@ -272,3 +272,13 @@ def test_retired_variants_cannot_be_ordered_and_past_orders_keep_them(place, var
     type(product).objects.filter(pk=product.pk).update(is_archived=True, is_published=False)
     line = order.items.get()
     assert (line.variant_id, line.product_name) == (variant.id, "Test phone")
+
+
+def test_a_quote_line_names_its_category(variant_with):
+    variant = variant_with(stock=1)
+
+    response = APIClient().post(
+        QUOTE, {"items": [{"variant_id": str(variant.id), "quantity": 1}]}, format="json"
+    )
+
+    assert response.json()["lines"][0]["category"] == variant.product.category.slug

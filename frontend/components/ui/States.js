@@ -9,5 +9,5 @@ export function EmptyState({ title, children, action }) {
 }
 
 export function Skeleton({ className = "" }) {
-  return <span aria-hidden="true" className={`block animate-pulse rounded bg-line motion-reduce:animate-none ${className}`} />;
+  return <span aria-hidden="true" className={`block animate-pulse rounded bg-line motion-reduce:animate-none forced-colors:bg-[GrayText] forced-colors:forced-color-adjust-none ${className}`} />;
 }

@@ -69,6 +69,7 @@ Status labels: **Accepted** = initial project direction; **Provisional** = recom
 | TDR-063 | The content security policy allows inline scripts; no nonces. | Accepted | Nonces would render every page per request. Other origins, framing and plugins are still refused. | A third-party script is added. |
 | TDR-064 | Revenue is money verified as paid, by payment date, excluding cancelled orders. Unpaid and to-refund amounts are shown apart. Exports hold no customer details. | Accepted | Figures match money received. | Refunds are recorded in the system. |
 | TDR-065 | Exact production versions are pinned in `requirements/constraints.txt` and `package-lock.json`. Pillow 13.0.0 has an open moderate advisory (GHSA-rr9w-vmjp-9cg9) with no fixed release. | Accepted | The affected function (`ImageMath`) is not used, and uploads are limited to JPEG, PNG and WEBP decoders. | A fixed Pillow is released. |
+| TDR-066 | Staff set the logo and one brand colour. The colour must be readable with white; SVG logos are refused; tab titles cache the store name for about a minute. | Accepted | Branding changes need no developer and cannot make buttons unreadable or carry scripts. | Titles lag a name change; a second colour or a favicon is not configurable. |
 
 ## Mandatory implementation rules
 

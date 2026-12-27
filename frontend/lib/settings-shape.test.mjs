@@ -23,6 +23,22 @@ describe("normaliseSettings", () => {
   });
 });
 
+describe("branding", () => {
+  it("keeps a colour code and an uploaded logo", () => {
+    const settings = normaliseSettings({ brand_color: "#8a1538", logo_url: "/media/branding/a1.webp" });
+
+    expect(settings.brand_color).toBe("#8a1538");
+    expect(settings.logo_url).toBe("/media/branding/a1.webp");
+  });
+
+  it("drops anything else", () => {
+    const settings = normaliseSettings({ brand_color: "red;}</style>", logo_url: "https://example.com/a.png" });
+
+    expect(settings.brand_color).toBe("");
+    expect(settings.logo_url).toBe("");
+  });
+});
+
 describe("whatsappUrl", () => {
   it("converts a local Ghana number to international format", () => {
     expect(whatsappUrl("020 000 0000")).toBe("https://wa.me/233200000000");

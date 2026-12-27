@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/States";
+import { BrandsSkeleton } from "@/components/ui/Skeletons";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo.mjs";
 
@@ -28,7 +28,7 @@ export default function Page() {
   return (
     <div className="shell py-8">
       <h1 className="mb-6 text-2xl font-semibold sm:text-3xl">Brands</h1>
-      <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
+      <Suspense fallback={<BrandsSkeleton />}>
         <BrandList />
       </Suspense>
     </div>

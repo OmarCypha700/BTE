@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/States";
+import { ListingSkeleton } from "@/components/ui/Skeletons";
 import { apiGet } from "@/lib/api";
 import { cleanParams, conditions, sortOptions, toQuery, without } from "@/lib/listing.mjs";
 
 import { ProductGrid } from "./ProductCard";
 
-const field = "min-h-11 w-full rounded-md border border-line bg-white px-3 text-sm";
+const field = "min-h-11 w-full rounded-md border border-field bg-white px-3 text-sm";
 
 function Select({ name, label, value, options, any = "Any" }) {
   return (
@@ -115,6 +115,7 @@ async function Results({ path, searchParams, fixed }) {
         {filters}
       </aside>
       <div>
+        <h2 className="sr-only">Products</h2>
         <p className="mb-3 text-sm text-muted" role="status">
           {count} {count === 1 ? "product" : "products"}
         </p>
@@ -139,11 +140,24 @@ async function Results({ path, searchParams, fixed }) {
           <ProductGrid products={results} className="md:grid-cols-3 xl:grid-cols-4" />
         ) : (
           <div className="rounded-xl bg-soft p-8 text-center">
-            <p className="font-semibold">No products match.</p>
-            <p className="mt-1 text-sm text-muted">Try fewer filters or a shorter search.</p>
-            <ButtonLink href={path} className="mt-4">
-              Show everything
-            </ButtonLink>
+            {chips.length > 0 ? (
+              <>
+                <p className="font-semibold">No products match.</p>
+                <p className="mt-1 text-sm text-muted">Try fewer filters or a shorter search.</p>
+                <ButtonLink href={path} className="mt-4">
+                  Show everything
+                </ButtonLink>
+              </>
+            ) : (
+              <>
+                <p className="font-semibold">There is nothing here yet.</p>
+                {path !== "/shop" && (
+                  <ButtonLink href="/shop" className="mt-4">
+                    Browse the shop
+                  </ButtonLink>
+                )}
+              </>
+            )}
           </div>
         )}
         {pages > 1 && (
@@ -182,7 +196,7 @@ export function Listing({ title, intro, path, searchParams, fixed = {} }) {
       <h1 className="text-2xl font-semibold sm:text-3xl">{title}</h1>
       {intro && <p className="mt-1 text-muted">{intro}</p>}
       <div className="mt-6">
-        <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+        <Suspense fallback={<ListingSkeleton />}>
           <Results path={path} searchParams={searchParams} fixed={fixed} />
         </Suspense>
       </div>

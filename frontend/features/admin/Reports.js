@@ -3,11 +3,15 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { ReportSkeleton } from "@/components/ui/Skeletons";
 import { formatGHS } from "@/lib/money.mjs";
+import { formatDay } from "@/lib/order-status.mjs";
 
 import { ErrorBox, Field, input, useApi } from "./ui";
 
 const download = "inline-flex min-h-11 items-center text-sm font-semibold text-brand underline";
+
+const count = (number, noun) => `${number} ${noun}${number === 1 ? "" : "s"}`;
 
 function Figure({ label, value, note }) {
   return (
@@ -24,22 +28,22 @@ function Table({ caption, columns, rows, empty }) {
   return (
     // Focusable so that keyboard users can scroll a wide table.
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
-      <table className="w-full min-w-[28rem] text-left text-sm">
+      <table role="table" className="stack w-full text-left text-sm md:min-w-[28rem]">
         <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-line">
+        <thead role="rowgroup">
+          <tr role="row" className="border-b border-line">
             {columns.map((column) => (
-              <th key={column} scope="col" className="py-2 pr-3">
+              <th key={column} role="columnheader" scope="col" className="py-2 pr-3">
                 {column}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map(([key, ...cells]) => (
-            <tr key={key} className="border-b border-line">
+            <tr key={key} role="row" className="border-b border-line">
               {cells.map((value, index) => (
-                <td key={columns[index]} className="py-2 pr-3 tabular-nums">
+                <td key={columns[index]} role="cell" data-label={columns[index]} className="py-2 pr-3 tabular-nums">
                   {value}
                 </td>
               ))}
@@ -76,17 +80,17 @@ function Sales() {
         <Button type="submit">Show</Button>
       </form>
       <ErrorBox error={error} />
-      {!data && !error && <p role="status">Loading…</p>}
+      {!data && !error && <ReportSkeleton />}
       {data && (
         <>
           <p className="text-sm">
-            Paid from {data.start} to {data.end}. Without dates, the last 30 days.
+            Paid from {formatDay(data.start)} to {formatDay(data.end)}. Without dates, the last 30 days.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Figure label="Paid revenue" value={formatGHS(data.totals.revenue)} note={`Includes ${formatGHS(data.totals.delivery)} delivery`} />
-            <Figure label="Paid orders" value={data.totals.orders} note={`${data.totals.units} items sold`} />
-            <Figure label="Not yet paid" value={formatGHS(data.unpaid.value)} note={`${data.unpaid.orders} orders placed; not revenue`} />
-            <Figure label="To refund" value={formatGHS(data.refund_due.value)} note={`${data.refund_due.orders} cancelled after payment; not revenue`} />
+            <Figure label="Paid orders" value={data.totals.orders} note={`${count(data.totals.units, "item")} sold`} />
+            <Figure label="Not yet paid" value={formatGHS(data.unpaid.value)} note={`${count(data.unpaid.orders, "order")} placed; not revenue`} />
+            <Figure label="To refund" value={formatGHS(data.refund_due.value)} note={`${count(data.refund_due.orders, "order")} cancelled after payment; not revenue`} />
           </div>
           <p className="flex flex-wrap gap-x-5">
             <a className={download} href={`/api/v1/admin/reports/sales/export/${range}`} download>
@@ -100,7 +104,7 @@ function Sales() {
           <Table
             caption="Paid sales by day"
             columns={["Date", "Orders", "Revenue"]}
-            rows={data.by_day.map((row) => [row.day, row.day, row.orders, formatGHS(row.revenue)])}
+            rows={data.by_day.map((row) => [row.day, formatDay(row.day), row.orders, formatGHS(row.revenue)])}
             empty="No paid sales in this period."
           />
           <h3 className="font-semibold">Items sold</h3>
@@ -122,10 +126,10 @@ function Stock() {
     <section aria-labelledby="stock" className="space-y-4">
       <h2 id="stock" className="text-lg font-semibold">Stock</h2>
       <ErrorBox error={error} />
-      {!data && !error && <p role="status">Loading…</p>}
+      {!data && !error && <ReportSkeleton />}
       {data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Figure label="Units on hand" value={data.totals.on_hand} note={`${data.totals.reserved} held for orders`} />
             <Figure label="Active variants" value={data.totals.variants} />
             <Figure label="Low stock" value={data.totals.low_stock} />

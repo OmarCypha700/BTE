@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/States";
+import { ListingPageSkeleton } from "@/components/ui/Skeletons";
 import { Listing } from "@/features/catalog/Listing";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo.mjs";
@@ -34,7 +34,7 @@ async function Brand({ params, searchParams }) {
 
 export default function Page({ params, searchParams }) {
   return (
-    <Suspense fallback={<Skeleton className="shell mt-6 h-96" />}>
+    <Suspense fallback={<ListingPageSkeleton />}>
       <Brand params={params} searchParams={searchParams} />
     </Suspense>
   );

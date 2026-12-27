@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { TableSkeleton } from "@/components/ui/Skeletons";
 
 import { ErrorBox, input, Pager, useApi } from "./ui";
 
@@ -35,32 +36,32 @@ export function ProductList() {
         </label>
       </form>
       <ErrorBox error={error} />
-      {!data && !error && <p role="status">Loading…</p>}
+      {!data && !error && <TableSkeleton />}
       {data?.results.length === 0 && <p className="rounded-xl bg-soft p-6">No products found.</p>}
       {data?.results.length > 0 && (
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Product table">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-line">
+          <table role="table" className="stack w-full text-left text-sm md:min-w-[36rem]">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-line">
                 {["Name", "Category", "Brand", "Variants", "Status"].map((heading) => (
-                  <th key={heading} className="p-2">
+                  <th key={heading} role="columnheader" className="p-2">
                     {heading}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {data.results.map((product) => (
-                <tr key={product.id} className="border-b border-line">
-                  <td className="p-2">
+                <tr key={product.id} role="row" className="border-b border-line">
+                  <td role="cell" data-label="Name" className="p-2">
                     <Link href={`/admin/products/${product.id}`} className="inline-flex min-h-9 items-center font-semibold text-brand underline">
                       {product.name}
                     </Link>
                   </td>
-                  <td className="p-2">{product.category_name}</td>
-                  <td className="p-2">{product.brand_name}</td>
-                  <td className="p-2">{product.variants.length}</td>
-                  <td className="p-2">{product.is_archived ? "Archived" : product.is_published ? "Published" : "Draft"}</td>
+                  <td role="cell" data-label="Category" className="p-2">{product.category_name}</td>
+                  <td role="cell" data-label="Brand" className="p-2">{product.brand_name}</td>
+                  <td role="cell" data-label="Variants" className="p-2">{product.variants.length}</td>
+                  <td role="cell" data-label="Status" className="p-2">{product.is_archived ? "Archived" : product.is_published ? "Published" : "Draft"}</td>
                 </tr>
               ))}
             </tbody>

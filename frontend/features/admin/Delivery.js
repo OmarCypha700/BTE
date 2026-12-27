@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { FormsSkeleton } from "@/components/ui/Skeletons";
 import { staffApi } from "@/lib/staff-api";
 
 import { ErrorBox, Field, input, Status, useAction, useApi } from "./ui";
@@ -76,7 +77,7 @@ export function Delivery() {
       <h1 className="text-2xl font-semibold">Delivery options</h1>
       <p className="text-sm text-muted">Checkout is closed while no option is offered. Enter only fees and coverage you can honour.</p>
       <ErrorBox error={error} />
-      {!data && !error && <p role="status">Loading…</p>}
+      {!data && !error && <FormsSkeleton count={2} />}
       {data && (
         <>
           {data.results.map((method) => (

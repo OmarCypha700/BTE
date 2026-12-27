@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/States";
+import { ContactSkeleton } from "@/components/ui/Skeletons";
 import { ContactDetails } from "@/features/content/ContactDetails";
 import { policyLinks } from "@/lib/nav";
 import { pageMetadata } from "@/lib/seo.mjs";
@@ -24,7 +24,7 @@ export default function Page() {
         ))}
       </ul>
       <h2 className="mb-3 text-lg font-semibold">Contact us</h2>
-      <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
+      <Suspense fallback={<ContactSkeleton />}>
         <ContactDetails />
       </Suspense>
     </div>

@@ -1,4 +1,4 @@
-export const input = "mt-1 min-h-11 w-full rounded-md border border-line bg-white px-3 text-base";
+export const input = "mt-1 min-h-11 w-full rounded-md border border-field bg-white px-3 text-base";
 
 export function Field({ label, error, className = "", children, ...props }) {
   return (

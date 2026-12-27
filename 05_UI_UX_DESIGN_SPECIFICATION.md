@@ -119,6 +119,8 @@ Do not publish a trust claim that the business cannot substantiate. Use short la
 - On mobile, use horizontal scroll with visible affordance or a tidy two/three-column arrangement; avoid clipping category labels.
 
 ### Popular categories
+
+On phones (below 640px) this section is hidden, because the category shortcuts above it already show the same categories with pictures. On wider screens the shortcuts are names only and these tiles carry the pictures.
 - Larger image-led cards for Phones, Laptops and Tablets.
 - Each tile links to its category listing.
 - Use consistent image ratio, surface colour, label placement and hover/focus state.

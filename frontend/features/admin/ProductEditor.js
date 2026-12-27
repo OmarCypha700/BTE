@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
+import { FormsSkeleton, ProductFormSkeleton } from "@/components/ui/Skeletons";
 import { conditions } from "@/lib/listing.mjs";
 import { formatSpecs, parseSpecs } from "@/lib/specs.mjs";
 import { ApiError, staffApi } from "@/lib/staff-api";
@@ -19,7 +20,7 @@ function Details({ product, onSaved }) {
   const categories = useApi("/admin/categories/");
   const brands = useApi("/admin/brands/");
   if (categories.error || brands.error) return <ErrorBox error={categories.error ?? brands.error} />;
-  if (!categories.data || !brands.data) return <p role="status">Loading…</p>;
+  if (!categories.data || !brands.data) return <FormsSkeleton fields={6} />;
 
   function submit(event) {
     event.preventDefault();
@@ -277,7 +278,7 @@ function Publishing({ product, onSaved }) {
       </p>
       {!product.is_archived && (
         <div className="flex flex-wrap gap-3">
-          <Button disabled={action.busy} onClick={publish}>
+          <Button variant={product.is_published ? "outline" : "primary"} disabled={action.busy} onClick={publish}>
             {product.is_published ? "Unpublish" : "Publish"}
           </Button>
           <Button variant="outline" disabled={action.busy} onClick={archive}>
@@ -298,7 +299,7 @@ function Publishing({ product, onSaved }) {
 function ExistingProduct({ id }) {
   const { data: product, error, reload } = useApi(`/admin/products/${id}/`);
   if (error) return <ErrorBox error={error} />;
-  if (!product) return <p role="status">Loading…</p>;
+  if (!product) return <ProductFormSkeleton />;
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold break-words">{product.name}</h1>
