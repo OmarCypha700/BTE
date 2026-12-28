@@ -10,8 +10,8 @@ import { formatWhen, orderStatus, paymentStatus } from "@/lib/order-status.mjs";
 
 import { ErrorBox, input, Pager, useApi } from "./ui";
 
-export function OrderList({ attention = false }) {
-  const [filters, setFilters] = useState({ q: "", status: "", payment: "", ...(attention && { attention: "1" }) });
+export function OrderList({ attention = false, status = "", payment = "" }) {
+  const [filters, setFilters] = useState({ q: "", status, payment, ...(attention && { attention: "1" }) });
   const [page, setPage] = useState(1);
   const { data, error } = useApi(`/admin/orders/?${new URLSearchParams({ ...filters, page })}`);
 
@@ -20,8 +20,8 @@ export function OrderList({ attention = false }) {
     setPage(1);
     setFilters(Object.fromEntries(new FormData(event.currentTarget)));
   }
-  const select = (name, label, options) => (
-    <select name={name} aria-label={label} className={`${input} mt-0 w-auto!`}>
+  const select = (name, label, options, initial) => (
+    <select name={name} defaultValue={initial} aria-label={label} className={`${input} mt-0 w-auto!`}>
       <option value="">{label}: any</option>
       {Object.entries(options).map(([value, text]) => (
         <option key={value} value={value}>
@@ -36,8 +36,8 @@ export function OrderList({ attention = false }) {
       <h1 className="mb-4 text-2xl font-semibold">Orders</h1>
       <form onSubmit={apply} role="search" className="mb-4 flex flex-wrap gap-3">
         <input name="q" type="search" aria-label="Search by reference, name or phone" placeholder="Reference, name or phone" className={`${input} mt-0 max-w-xs`} />
-        {select("status", "Status", orderStatus)}
-        {select("payment", "Payment", paymentStatus)}
+        {select("status", "Status", { to_prepare: "To prepare", ...orderStatus }, status)}
+        {select("payment", "Payment", paymentStatus, payment)}
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" name="attention" value="1" defaultChecked={attention} />
           Payment needs attention

@@ -211,6 +211,10 @@ When only the delivery region is missing, "Place order" stays usable and a hint 
 
 ### Admin dashboard
 
+Adding and editing list items (categories, brands, delivery options, banners, content pages, stock, variants, pictures, new products, and customers' saved addresses) happens in a pop-up dialog. It closes with Escape, the close button or Cancel, asks before discarding typed changes, keeps server errors inside, and returns focus to the button that opened it. A product's main details and store settings are edited on the page.
+
+The overview shows headline figures with the change from the previous period, a paid-revenue chart, top products, recent orders and items needing stock, each only to roles allowed to see it. Reports have Sales and Stock views with period presets and Excel, PDF and CSV downloads. Charts use the brand colour for a single series, can be read by pointer, touch or arrow keys, and have a table view.
+
 The product editor is divided into details, specifications (one row per group, label and value), warranty and placement, and a collapsed search and web address section, with "Save details" kept in view. Each variant opens from a one-line summary.
 - Functional, information-dense interface that is visually consistent but prioritises staff efficiency over marketing visuals.
 - Clear navigation for Overview, Products, Categories, Brands, Inventory, Orders, Promotions/Content, Customers, Reports and Settings (show only implemented modules).

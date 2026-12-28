@@ -370,22 +370,8 @@ export function RowsSkeleton({ count = 3, className = "h-11" }) {
 
 // ---- Staff screens ----
 
-export function CardsSkeleton({ count = 7, className = "grid-cols-2 xl:grid-cols-4", wideFirst = true }) {
-  return (
-    <Loading className={`grid gap-3 ${className}`}>
-      {times(count, (i) => (
-        <div key={i} className={`rounded-xl bg-soft p-4 ${wideFirst && i === 0 ? "col-span-2 xl:col-span-1" : ""}`}>
-          <Bone className="h-9 w-16" />
-          <Bone className="mt-2 h-4 w-24 max-w-full" />
-        </div>
-      ))}
-    </Loading>
-  );
-}
-
-/** A table on wide screens; label and value lines per row below that, like the real ones.
-    `fields` draws the input boxes of the stock table. */
-export function TableSkeleton({ rows = 6, quiet = false, fields = false }) {
+/** A table on wide screens; label and value lines per row below that, like the real ones. */
+export function TableSkeleton({ rows = 6, quiet = false }) {
   return (
     <Loading quiet={quiet}>
       <div className="hidden border-b border-line p-2 md:block">
@@ -393,19 +379,18 @@ export function TableSkeleton({ rows = 6, quiet = false, fields = false }) {
       </div>
       {times(rows, (i) => (
         <div key={i}>
-          <div className={`hidden gap-4 border-b border-line p-2 md:grid ${fields ? "grid-cols-[2fr_1fr_6rem_6rem_2fr_5rem]" : "grid-cols-[2fr_1fr_1fr]"}`}>
-            {times(fields ? 6 : 3, (j) => (
-              <div key={j} className={fields && j < 2 ? "min-h-14 space-y-2 pt-1" : "flex min-h-9 items-center"}>
-                <Bone className={fields && j > 1 ? "h-11 w-full rounded-md" : "h-4 w-3/4"} />
-                {fields && j === 0 && <Bone className="h-3 w-1/2" />}
+          <div className="hidden grid-cols-[2fr_1fr_1fr] gap-4 border-b border-line p-2 md:grid">
+            {times(3, (j) => (
+              <div key={j} className="flex min-h-11 items-center">
+                <Bone className="h-4 w-3/4" />
               </div>
             ))}
           </div>
           <div className="space-y-2 border-b border-line py-3 md:hidden">
-            {times(fields ? 5 : 4, (j) => (
-              <div key={j} className={`flex items-center justify-between gap-4 ${fields && j > 1 ? "min-h-11" : "min-h-5"}`}>
+            {times(4, (j) => (
+              <div key={j} className="flex min-h-5 items-center justify-between gap-4">
                 <Bone className="h-4 w-20" />
-                <Bone className={fields && j > 1 ? "h-11 w-24 rounded-md" : "h-4 w-28"} />
+                <Bone className="h-4 w-28" />
               </div>
             ))}
           </div>
@@ -433,13 +418,32 @@ export function FormsSkeleton({ count = 1, fields = 4 }) {
   );
 }
 
-export function ReportSkeleton() {
+/** The band of headline figures, then the chart beside the ranked list. */
+function ReportShape({ quiet }) {
   return (
-    <>
-      <CardsSkeleton count={4} className="sm:grid-cols-2 xl:grid-cols-4" wideFirst={false} />
-      <TableSkeleton rows={4} quiet />
-    </>
+    <Loading quiet={quiet} className="space-y-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
+        {times(4, (i) => (
+          <div key={i} className="bg-white p-4 sm:p-5">
+            <Bone className="h-4 w-24 max-w-full" />
+            <Bone className="mt-2 h-7 w-32 max-w-full" />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Bone className="h-80 rounded-xl xl:col-span-2" />
+        <Bone className="h-80 rounded-xl" />
+      </div>
+    </Loading>
   );
+}
+
+export function ReportSkeleton() {
+  return <ReportShape />;
+}
+
+export function DashboardSkeleton() {
+  return <ReportShape />;
 }
 
 export function OrderDetailSkeleton() {
@@ -480,15 +484,13 @@ const listPage = (body) => (
 function AdminBody({ path }) {
   if (/^\/admin\/orders\/./.test(path)) return <OrderDetailSkeleton />;
   if (/^\/admin\/products\/./.test(path)) return <ProductFormSkeleton />;
-  if (/^\/admin\/(orders|products)/.test(path)) return listPage(<TableSkeleton />);
-  if (path.startsWith("/admin/inventory")) return listPage(<TableSkeleton fields />);
+  if (/^\/admin\/(orders|products|inventory)/.test(path)) return listPage(<TableSkeleton />);
   const title = <Title className="mb-4 w-40" />;
   if (path.startsWith("/admin/reports")) {
     return (
       <>
         {title}
-        <Bone className="mb-4 h-6 w-20" />
-        <Bone className="mb-4 h-11 w-full max-w-md rounded-md" />
+        <Bone className="mb-4 h-13 w-full max-w-md rounded-lg" />
         <ReportSkeleton />
       </>
     );
@@ -501,8 +503,11 @@ function AdminBody({ path }) {
         <div className="grid gap-4 lg:grid-cols-2">
           {times(2, (i) => (
             <div key={i} className="rounded-xl border border-line p-4">
-              <Bone className="mb-3 h-6 w-32" />
-              <RowsSkeleton />
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <Bone className="h-6 w-32" />
+                <Bone className="h-11 w-32 rounded-md" />
+              </div>
+              <RowsSkeleton className="h-16" />
             </div>
           ))}
         </div>
@@ -526,14 +531,14 @@ function AdminBody({ path }) {
     return (
       <>
         {title}
-        <CardsSkeleton />
+        <DashboardSkeleton />
       </>
     );
   }
   return (
     <>
       {title}
-      <FormsSkeleton count={2} />
+      <RowsSkeleton className="h-24" />
     </>
   );
 }

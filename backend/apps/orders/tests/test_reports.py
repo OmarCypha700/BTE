@@ -4,14 +4,17 @@ import io
 
 import pytest
 from django.utils import timezone
+from openpyxl import load_workbook
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
+from apps.catalog.models import Product
 from apps.orders.models import Order
 
 pytestmark = pytest.mark.django_db
 
 SALES = "/api/v1/admin/reports/sales/"
+STOCK = "/api/v1/admin/reports/stock/"
 
 
 @pytest.fixture
@@ -88,3 +91,115 @@ def test_stock_report_counts_units_held_for_orders(boss, place, variant_with):
     assert data["totals"]["on_hand"] == 3
     assert data["totals"]["reserved"] == 1
     assert data["attention"][0]["available"] == 2
+
+
+def xlsx(response):
+    book = load_workbook(io.BytesIO(response.content))
+    return {page.title: [[cell.value for cell in row] for row in page.rows] for page in book}
+
+
+def sell(place, variant, quantity=1, ago=0):
+    order = place((variant, quantity))
+    mark(order, payment_status="paid", paid_at=timezone.now() - dt.timedelta(days=ago))
+    return order
+
+
+def test_every_day_is_listed_and_long_periods_are_grouped(boss, place, variant_with):
+    sell(place, variant_with(stock=10, price="100.10"), 2)
+    today = timezone.localdate()
+
+    data = boss.get(SALES).json()
+    assert data["bucket"] == "day"
+    assert len(data["series"]) == 30
+    assert data["series"][0]["revenue"] == "0.00"
+    assert data["series"][-1] == {
+        "day": today.isoformat(),
+        "end": today.isoformat(),
+        "orders": 1,
+        "revenue": "225.20",
+    }
+    assert len(data["by_day"]) == 1
+
+    for days, bucket in ((90, "week"), (300, "month")):
+        start = today - dt.timedelta(days=days - 1)
+        long = boss.get(SALES, {"start": start.isoformat()}).json()
+        assert long["bucket"] == bucket
+        assert long["series"][0]["day"] == start.isoformat()
+        assert long["series"][-1]["end"] == today.isoformat()
+        assert sum(row["orders"] for row in long["series"]) == 1
+
+
+def test_the_change_compares_with_the_period_before(boss, place, variant_with):
+    variant = variant_with(stock=10, price="100.00")
+    sell(place, variant)
+    assert boss.get(SALES).json()["previous"]["change"] is None  # Nothing to compare with.
+
+    sell(place, variant, 2, ago=31)
+    previous = boss.get(SALES).json()["previous"]
+    assert previous["revenue"] == "225.00"
+    assert previous["change"] == "-44.4"
+
+
+def test_excel_matches_the_screen_and_never_holds_a_formula(boss, place, variant_with):
+    variant = variant_with(stock=10, price="100.10")
+    Product.objects.filter(variants=variant).update(name="=1+1 <Fold> & Co")
+    order = sell(place, variant, 2)
+
+    response = boss.get(SALES + "export/", {"file": "xlsx"})
+    book = load_workbook(io.BytesIO(response.content))
+
+    assert response["Content-Disposition"].endswith('.xlsx"')
+    assert response["Cache-Control"] == "no-store"
+    assert book.sheetnames == ["Summary", "By day", "Orders", "Items sold"]
+    summary = dict(row for row in xlsx(response)["Summary"][1:])
+    assert f"{summary['Paid revenue (GHS)']:.2f}" == boss.get(SALES).json()["totals"]["revenue"]
+    name = book["Items sold"]["D2"]
+    assert (name.value, name.data_type) == ("=1+1 <Fold> & Co", "s")
+    assert book["Orders"]["B2"].value == order.reference
+    assert len(xlsx(response)["By day"]) == 31
+    assert "buyer@example.com" not in str(xlsx(response))
+
+
+def test_pdfs_are_made_with_awkward_names_and_with_nothing_sold(boss, place, variant_with):
+    assert boss.get(SALES + "export/", {"file": "pdf"}).content.startswith(b"%PDF")
+
+    variant = variant_with(stock=10)
+    Product.objects.filter(variants=variant).update(name="Fold <b & Co")
+    sell(place, variant)
+    for url in (SALES + "export/", STOCK + "export/"):
+        response = boss.get(url, {"file": "pdf"})
+        assert response.status_code == 200
+        assert response["Content-Type"] == "application/pdf"
+        assert response.content.startswith(b"%PDF")
+
+
+def test_stock_can_be_downloaded_as_excel(boss, variant_with):
+    variant = variant_with(stock=3)
+
+    rows = xlsx(boss.get(STOCK + "export/", {"file": "xlsx"}))["Stock"]
+
+    assert rows[0][0] == "Sku"
+    assert rows[1][0] == variant.sku
+    assert rows[1][-4:] == [3, 0, 3, "In stock"] or rows[1][-4:] == [3, 0, 3, "Low"]
+
+
+@pytest.mark.parametrize("url", [SALES + "export/", STOCK + "export/"])
+def test_downloads_need_permission_and_a_known_type(boss, url):
+    assert boss.get(url, {"file": "exe"}).status_code == 400
+    nobody = APIClient()
+    for kind in ("csv", "xlsx", "pdf"):
+        assert nobody.get(url, {"file": kind}).status_code in (401, 403)
+
+
+def test_the_dashboard_covers_the_chosen_period(boss, place, variant_with):
+    sell(place, variant_with(stock=10, price="100.00"), ago=10)
+
+    week = boss.get("/api/v1/admin/dashboard/", {"days": 7}).json()
+    month = boss.get("/api/v1/admin/dashboard/").json()
+
+    assert week["sales"]["revenue"] == "0.00"
+    assert month["sales"]["revenue"] == "125.00"
+    assert len(month["sales"]["series"]) == 30
+    assert month["sales"]["top_items"][0]["units"] == 1
+    assert len(month["recent_orders"]) == 1
+    assert boss.get("/api/v1/admin/dashboard/", {"days": 3}).status_code == 400

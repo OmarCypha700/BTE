@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { FormsSkeleton } from "@/components/ui/Skeletons";
+import { FormDialog } from "@/components/ui/FormDialog";
+import { FormsSkeleton, RowsSkeleton } from "@/components/ui/Skeletons";
 import { staffApi } from "@/lib/staff-api";
 
-import { ErrorBox, Field, input, Status, useAction, useApi } from "./ui";
+import { ErrorBox, Field, input, Notice, Status, useAction, useApi, useDialog } from "./ui";
 
 const box = "space-y-3 rounded-xl border border-line p-4";
 const values = (event) => Object.fromEntries(new FormData(event.currentTarget));
@@ -150,7 +151,7 @@ function BrandingForms({ data, onSaved }) {
   );
 }
 
-function PageEditor({ page, onSaved }) {
+function PageDialog({ page, onClose, onSaved }) {
   const [title, setTitle] = useState(page.title);
   const [sections, setSections] = useState(() => page.sections.map((section, key) => ({ ...section, key })));
   const [approved, setApproved] = useState(page.is_approved);
@@ -160,20 +161,17 @@ function PageEditor({ page, onSaved }) {
 
   const change = (key, field, value) => setSections(sections.map((s) => (s.key === key ? { ...s, [field]: value } : s)));
 
-  function submit(event) {
-    event.preventDefault();
+  function submit() {
     const body = { title, is_approved: approved, sections: sections.map(({ heading, text }) => ({ heading, text })) };
-    action.run(
-      async () => {
-        await staffApi(`/admin/pages/${page.slug}/`, { method: "PUT", body });
-        onSaved();
-      },
-      approved ? "Saved and published." : "Saved. Not visible to customers.",
-    );
+    action.run(async () => {
+      await staffApi(`/admin/pages/${page.slug}/`, { method: "PUT", body });
+      onSaved(approved ? "Saved and published." : "Saved. Not visible to customers.");
+    });
   }
 
   return (
-    <form onSubmit={submit} className={box}>
+    <FormDialog wide title={`Edit ${page.title}`} submitLabel="Save page" busy={action.busy} onClose={onClose} onSubmit={submit} footer={action.error && <ErrorBox error={action.error} />}>
+      <div className="space-y-3">
       <Field label="Page title">
         <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={100} className={input} />
       </Field>
@@ -204,38 +202,43 @@ function PageEditor({ page, onSaved }) {
         <input type="checkbox" checked={approved} onChange={(event) => setApproved(event.target.checked)} />
         The business has approved this text. Show it to customers.
       </label>
-      <Button type="submit" disabled={action.busy}>
-        Save page
-      </Button>
-      <Status action={action} />
-    </form>
+      </div>
+    </FormDialog>
   );
 }
 
 function Pages() {
   const { data, error, reload } = useApi("/admin/pages/");
-  const [slug, setSlug] = useState("about");
-  const page = data?.find((item) => item.slug === slug);
+  const dialog = useDialog();
+  const page = data?.find((item) => item.slug === dialog.editing);
   return (
     <div className="space-y-3">
       <ErrorBox error={error} />
-      {!data && !error && <FormsSkeleton fields={2} />}
-      {data && (
-        <Field label="Page">
-          <select
-            value={slug}
-            onChange={(event) => setSlug(event.target.value)}
-            className={input}
-          >
-            {data.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {item.title} {item.is_approved ? "(published)" : "(not published)"}
-              </option>
-            ))}
-          </select>
-        </Field>
+      <Notice>{dialog.notice}</Notice>
+      {!data && !error && <RowsSkeleton count={5} className="h-16" />}
+      <ul className="divide-y divide-line rounded-xl border border-line px-4">
+        {data?.map((item) => (
+          <li key={item.slug} className="flex items-center gap-3 py-2">
+            <p className="min-w-0 flex-1 font-medium break-words">
+              {item.title}
+              <span className={`block text-xs font-semibold ${item.is_approved ? "text-green-800" : "text-amber-800"}`}>{item.is_approved ? "Published" : "Not published"}</span>
+            </p>
+            <Button variant="outline" aria-label={`Edit ${item.title}`} onClick={() => dialog.open(item.slug)}>
+              Edit
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {page && (
+        <PageDialog
+          page={page}
+          onClose={dialog.close}
+          onSaved={(message) => {
+            dialog.saved(message);
+            reload();
+          }}
+        />
       )}
-      {page && <PageEditor key={slug} page={page} onSaved={reload} />}
     </div>
   );
 }
@@ -244,28 +247,18 @@ function Pages() {
 const forInput = (iso) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
 const fromInput = (value) => (value ? `${value}:00Z` : "");
 
-function BannerForm({ banner = {}, onSaved }) {
+function BannerDialog({ banner, onClose, onSaved }) {
   const action = useAction();
   function submit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const body = new FormData(form);
+    const body = new FormData(event.currentTarget);
     body.set("is_active", String(body.has("is_active")));
     for (const name of ["starts_at", "ends_at"]) body.set(name, fromInput(body.get(name)));
     if (!body.get("image")?.size) body.delete("image");
     action.run(async () => {
       await staffApi(banner.id ? `/admin/banners/${banner.id}/` : "/admin/banners/", { method: banner.id ? "PATCH" : "POST", body });
-      if (!banner.id) form.reset();
-      onSaved();
+      onSaved("Banner saved.");
     });
   }
-  const remove = () => {
-    if (!window.confirm("Delete this banner?")) return;
-    action.run(async () => {
-      await staffApi(`/admin/banners/${banner.id}/`, { method: "DELETE" });
-      onSaved();
-    }, "Deleted.");
-  };
   const text = (name, label, props) => (
     <Field label={label}>
       <input name={name} defaultValue={banner[name]} className={input} {...props} />
@@ -273,16 +266,17 @@ function BannerForm({ banner = {}, onSaved }) {
   );
 
   return (
-    <form onSubmit={submit} className={box}>
-      <div className="grid gap-3 md:grid-cols-2">
+    <FormDialog wide title={banner.id ? "Edit banner" : "Add a banner"} submitLabel={banner.id ? "Save banner" : "Add banner"} busy={action.busy} onClose={onClose} onSubmit={submit} footer={action.error && <ErrorBox error={action.error} />}>
+      <div className="grid gap-4 md:grid-cols-2">
         {text("headline", "Headline", { required: true, maxLength: 80 })}
         {text("copy", "Supporting text", { maxLength: 200 })}
         {text("cta_label", "Button label", { maxLength: 30 })}
         {text("cta_path", "Button goes to (for example /phones)", { maxLength: 200 })}
-        {text("image_alt", "Picture description", { maxLength: 150 })}
+        {banner.image_url && <Image src={banner.image_url} alt="Current picture" width={240} height={144} unoptimized className="h-24 w-auto max-w-full rounded-lg bg-soft object-contain md:col-span-2" />}
         <Field label={banner.image_url ? "Replace the picture" : "Picture (optional)"}>
           <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className={`${input} py-2`} />
         </Field>
+        {text("image_alt", "Picture description", { maxLength: 150 })}
         <Field label="Show from (Ghana time, optional)">
           <input name="starts_at" type="datetime-local" defaultValue={forInput(banner.starts_at)} className={input} />
         </Field>
@@ -290,39 +284,63 @@ function BannerForm({ banner = {}, onSaved }) {
           <input name="ends_at" type="datetime-local" defaultValue={forInput(banner.ends_at)} className={input} />
         </Field>
         {text("sort_order", "Order (0 is first)", { type: "number", min: 0, max: 100, defaultValue: banner.sort_order ?? 0 })}
+        <label className="flex min-h-11 items-center gap-2 self-end text-sm">
+          <input type="checkbox" name="is_active" defaultChecked={banner.is_active} />
+          Active
+        </label>
       </div>
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" name="is_active" defaultChecked={banner.is_active} />
-        Active
-      </label>
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={action.busy}>
-          {banner.id ? "Save banner" : "Add banner"}
-        </Button>
-        {banner.id && (
-          <Button variant="outline" onClick={remove} disabled={action.busy}>
-            Delete
-          </Button>
-        )}
-      </div>
-      <Status action={action} />
-    </form>
+    </FormDialog>
   );
 }
 
 function Banners() {
   const { data, error, reload } = useApi("/admin/banners/");
+  const dialog = useDialog();
+  const action = useAction();
+  const add = useRef(null);
+  const saved = (message) => {
+    dialog.saved(message);
+    reload();
+  };
+  const remove = (banner) => {
+    if (!window.confirm(`Delete the banner "${banner.headline}"?`)) return;
+    // Clears the "saved" message from an earlier edit.
+    dialog.open(null);
+    action.run(async () => {
+      await staffApi(`/admin/banners/${banner.id}/`, { method: "DELETE" });
+      reload();
+      // The row that had focus is going.
+      add.current.focus();
+    }, "Banner deleted.");
+  };
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <Button ref={add} onClick={() => dialog.open({})}>
+        Add banner
+      </Button>
       <ErrorBox error={error} />
-      {!data && !error && <FormsSkeleton fields={6} />}
-      {data?.map((banner) => <BannerForm key={banner.id} banner={banner} onSaved={reload} />)}
-      {data && (
-        <>
-          <h2 className="text-lg font-semibold">New banner</h2>
-          <BannerForm onSaved={reload} />
-        </>
-      )}
+      <Status action={action} />
+      <Notice>{dialog.notice}</Notice>
+      {!data && !error && <RowsSkeleton className="h-24" />}
+      {data?.length === 0 && <p className="rounded-xl bg-soft p-6">No banners yet.</p>}
+      <ul className="space-y-3">
+        {data?.map((banner) => (
+          <li key={banner.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+            {banner.image_url && <Image src={banner.image_url} alt="" width={120} height={72} unoptimized className="h-16 w-28 rounded-md bg-soft object-contain" />}
+            <p className="min-w-0 flex-1 basis-40 font-medium break-words">
+              {banner.headline}
+              <span className={`block text-xs font-semibold ${banner.is_active ? "text-green-800" : "text-amber-800"}`}>{banner.is_active ? "Active" : "Not active"}</span>
+            </p>
+            <Button variant="outline" aria-label={`Edit ${banner.headline}`} onClick={() => dialog.open(banner)}>
+              Edit
+            </Button>
+            <Button variant="outline" aria-label={`Delete ${banner.headline}`} disabled={action.busy} onClick={() => remove(banner)}>
+              Delete
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {dialog.editing && <BannerDialog banner={dialog.editing} onClose={dialog.close} onSaved={saved} />}
     </div>
   );
 }

@@ -3,18 +3,18 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { RowsSkeleton } from "@/components/ui/Skeletons";
 import { useAction, useApi } from "@/features/admin/ui";
 import { staffApi } from "@/lib/staff-api";
 
 import { Field, input, Problem, values } from "./fields";
 
-function AddressForm({ address = {}, regions, onSaved, onCancel }) {
+function AddressDialog({ address, regions, onSaved, onClose }) {
   const action = useAction();
   const fields = action.error?.details ?? {};
 
   function submit(event) {
-    event.preventDefault();
     const body = values(event);
     body.is_default = "is_default" in body;
     action.run(async () => {
@@ -28,38 +28,29 @@ function AddressForm({ address = {}, regions, onSaved, onCancel }) {
   const text = (label, name, props) => <Field label={label} name={name} defaultValue={address[name]} error={fields[name]} {...props} />;
 
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-xl bg-soft p-4 sm:grid-cols-2">
-      {text("Name for this address (optional)", "label", { maxLength: 40 })}
-      {text("Full name", "full_name", { required: true, maxLength: 120, autoComplete: "name" })}
-      {text("Phone number", "phone", { required: true, type: "tel", maxLength: 20, autoComplete: "tel" })}
-      {text("House number and street", "address_line", { required: true, maxLength: 200, autoComplete: "street-address" })}
-      {text("Area or locality", "area", { required: true, maxLength: 80 })}
-      {text("Town or city", "city", { required: true, maxLength: 80 })}
-      <Field label="Region" error={fields.region}>
-        <select name="region" required defaultValue={address.region ?? ""} className={input}>
-          <option value="">Choose…</option>
-          {regions.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </Field>
-      {text("Directions or landmark (optional)", "directions", { maxLength: 300 })}
-      <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
-        <input type="checkbox" name="is_default" defaultChecked={address.is_default} />
-        Use this address by default
-      </label>
-      <div className="flex flex-wrap gap-3 sm:col-span-2">
-        <Button type="submit" disabled={action.busy}>
-          Save address
-        </Button>
-        <Button variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
+    <FormDialog title={address.id ? "Edit address" : "Add an address"} submitLabel="Save address" busy={action.busy} onClose={onClose} onSubmit={submit} footer={action.error && <Problem error={action.error} />}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {text("Name for this address (optional)", "label", { maxLength: 40 })}
+        {text("Full name", "full_name", { required: true, maxLength: 120, autoComplete: "name" })}
+        {text("Phone number", "phone", { required: true, type: "tel", maxLength: 20, autoComplete: "tel" })}
+        {text("House number and street", "address_line", { required: true, maxLength: 200, autoComplete: "street-address" })}
+        {text("Area or locality", "area", { required: true, maxLength: 80 })}
+        {text("Town or city", "city", { required: true, maxLength: 80 })}
+        <Field label="Region" error={fields.region}>
+          <select name="region" required defaultValue={address.region ?? ""} className={input}>
+            <option value="">Choose…</option>
+            {regions.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </Field>
+        {text("Directions or landmark (optional)", "directions", { maxLength: 300 })}
+        <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="is_default" defaultChecked={address.is_default} />
+          Use this address by default
+        </label>
       </div>
-      <div className="sm:col-span-2">
-        <Problem error={action.error} />
-      </div>
-    </form>
+    </FormDialog>
   );
 }
 
@@ -109,13 +100,10 @@ export function Addresses() {
           </li>
         ))}
       </ul>
-      {editing && options ? (
-        <AddressForm key={editing.id ?? "new"} address={editing} regions={options.regions} onSaved={saved} onCancel={() => setEditing(null)} />
-      ) : (
-        <Button variant="outline" onClick={() => setEditing({})}>
-          Add an address
-        </Button>
-      )}
+      <Button variant="outline" disabled={!options} onClick={() => setEditing({})}>
+        Add an address
+      </Button>
+      {editing && options && <AddressDialog key={editing.id ?? "new"} address={editing} regions={options.regions} onSaved={saved} onClose={() => setEditing(null)} />}
     </section>
   );
 }

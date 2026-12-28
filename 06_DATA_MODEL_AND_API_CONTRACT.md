@@ -310,7 +310,7 @@ Where this section differs from the proposal above, this section describes the c
 
 ### Models
 
-- **Category, Brand:** no parent category, image or logo yet.
+- **Category, Brand:** no parent category or brand logo yet. A category may have one picture (WEBP, 600px, re-encoded on upload); the shop draws an illustration when there is none.
 - **ProductVariant:** `colour`, `ram_gb` and `storage_gb` columns replace `option_values`; the label is derived from them.
 - **Product:** adds `warranty_info`, `is_demo` and `is_archived`. Specifications are `{group: {label: text}}`.
 - **ProductImage:** belongs to a product (no variant link). Stores a re-encoded WEBP and a thumbnail.
@@ -319,7 +319,7 @@ Where this section differs from the proposal above, this section describes the c
 
 ### Public catalogue
 
-- `GET /catalog/categories/`, `/catalog/brands/`: arrays of `{name, slug, description}`.
+- `GET /catalog/categories/`, `/catalog/brands/`: arrays of `{name, slug, description}`; categories also have `image_url` (empty when there is no picture).
 - `GET /catalog/products/` (and `/catalog/search/`): `{count, page, pages, facets: {ram, storage}, results}`, 12 per page. An out-of-range page returns 404.
 - Parameters: `q`, `category`, `brand`, `condition`, `min_price`, `max_price`, `ram`, `storage`, `in_stock=1`, `deals=1`, `featured=1`, `best_seller=1`, `sort` (`newest`, `price_asc`, `price_desc`, `relevance`). Variant filters must all match the same variant.
 - A result is `{slug, name, brand, category, is_sample, price, compare_at_price, condition, availability, variant_cue, image}`. Prices are decimal strings.
@@ -332,7 +332,7 @@ Where this section differs from the proposal above, this section describes the c
 
 ### Staff API (under `/admin/`, permission checked per method)
 
-- `categories/`, `brands/` (GET, POST) and `{id}/` (GET, PATCH).
+- `categories/`, `brands/` (GET, POST) and `{id}/` (GET, PATCH). Categories also accept multipart with `image` (JPEG, PNG or WEBP, up to 5 MB), accept `remove_image=true`, and return `image_url`. In multipart, send `is_active` explicitly: a missing value means false.
 - `products/` (GET with `q`, `archived=1`, `page`; POST); `products/{id}/` (GET, PATCH; DELETE archives).
 - `products/{id}/publish/` (POST `{publish}`), `products/{id}/variants/` (POST), `variants/{id}/` (PATCH).
 - `products/{id}/images/` (POST multipart `image`, `alt_text`), `images/{id}/` (PATCH, DELETE).
@@ -429,7 +429,8 @@ Where this section differs from section 7, this section describes the code.
 
 No model changes. Staff only; `start` and `end` are dates, default the last 30 days, at most a year.
 
-- `GET /admin/reports/sales/` (`orders.view_revenue`): `totals`, `unpaid`, `refund_due`, `by_day`, `by_item` (top 50).
-- `GET /admin/reports/sales/export/`: CSV, one row per paid order; `?detail=items` for items sold.
+- `GET /admin/reports/sales/` (`orders.view_revenue`): `totals`, `unpaid`, `refund_due`, `by_day` (days with sales), `by_item` (top 50), `series` with `bucket` (every day up to 45 days, then weeks counted back from the end up to 186 days, then months), and `previous` (revenue and percentage `change` for the period of the same length before; `change` is null when that revenue is zero).
+- `GET /admin/reports/sales/export/`: `?file=csv` (default: one row per paid order; `&detail=items` for items sold), `xlsx` (Summary, By day, Orders, Items sold) or `pdf` (totals, chart, revenue table, top items). Amounts in the files are labelled GHS. No customer details.
 - `GET /admin/reports/stock/` (`inventory.view_inventoryitem`): `totals`, `attention` (low or out).
-- `GET /admin/reports/stock/export/`: CSV of all stock.
+- `GET /admin/reports/stock/export/`: all stock as `?file=csv` (default), `xlsx` or `pdf`.
+- `GET /admin/dashboard/?days=7|30|90` also returns, by permission: `sales` (revenue, orders, series, previous, top five items), `recent_orders` (six) and `low_items` (six, fewest first), with the counts already listed.

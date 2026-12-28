@@ -1,17 +1,63 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { TableSkeleton } from "@/components/ui/Skeletons";
+import { staffApi } from "@/lib/staff-api";
 
-import { ErrorBox, input, Pager, useApi } from "./ui";
+import { ErrorBox, Field, input, Pager, useAction, useApi, useDialog } from "./ui";
+
+/** The few things a draft needs. The rest is filled in on its own page. */
+function NewProductDialog({ onClose }) {
+  const router = useRouter();
+  const action = useAction();
+  const categories = useApi("/admin/categories/");
+  const brands = useApi("/admin/brands/");
+  function submit(event) {
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    action.run(async () => {
+      const saved = await staffApi("/admin/products/", { method: "POST", body });
+      // Close first, so it is not waiting here when staff come back.
+      onClose();
+      router.push(`/admin/products/${saved.id}`);
+    });
+  }
+  const select = (name, label, options) => (
+    <Field label={label}>
+      <select name={name} required defaultValue="" className={input}>
+        <option value="">{options ? "Choose…" : "Loading…"}</option>
+        {options?.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+  const problem = action.error ?? categories.error ?? brands.error;
+  return (
+    <FormDialog title="New product" submitLabel="Create draft" busy={action.busy} onClose={onClose} onSubmit={submit} footer={problem && <ErrorBox error={problem} />}>
+      <p className="mb-4 text-sm text-muted">This creates a draft. Add details, variants and pictures next, then publish it.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Name" className="sm:col-span-2">
+          <input name="name" required maxLength={120} className={input} />
+        </Field>
+        {select("category", "Category", categories.data)}
+        {select("brand", "Brand", brands.data)}
+      </div>
+    </FormDialog>
+  );
+}
 
 export function ProductList() {
   const [query, setQuery] = useState("");
   const [archived, setArchived] = useState(false);
   const [page, setPage] = useState(1);
+  const dialog = useDialog();
   const params = new URLSearchParams({ q: query, page, ...(archived && { archived: "1" }) });
   const { data, error } = useApi(`/admin/products/?${params}`);
 
@@ -25,7 +71,7 @@ export function ProductList() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Products</h1>
-        <ButtonLink href="/admin/products/new">New product</ButtonLink>
+        <Button onClick={() => dialog.open(true)}>New product</Button>
       </div>
       <form onSubmit={search} role="search" className="mb-4 flex flex-wrap items-center gap-3">
         <input name="q" type="search" aria-label="Search by name or SKU" placeholder="Name or SKU" className={`${input} mt-0 max-w-xs`} />
@@ -69,6 +115,7 @@ export function ProductList() {
         </div>
       )}
       <Pager data={data} page={page} setPage={setPage} />
+      {dialog.editing && <NewProductDialog onClose={dialog.close} />}
     </>
   );
 }

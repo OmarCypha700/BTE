@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.parsers import MultiPartParser
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -46,14 +46,47 @@ class AuditedMixin:
         record(self.request.user, f"{self.audit_name}.update", obj, changes(serializer))
 
 
-class CategoryList(AuditedMixin, generics.ListCreateAPIView):
+class CategoryPicture(AuditedMixin):
+    """An uploaded `image` replaces the picture; `remove_image` takes it away."""
+
+    parser_classes = [JSONParser, MultiPartParser]
+
+    def save_category(self, serializer, action):
+        upload = self.request.FILES.get("image")
+        current = serializer.instance
+        old = current.image.name if current else ""
+        extra = {}
+        if upload:
+            # The 600px copy is enough for a tile, so the large one is not kept.
+            _, extra["image"] = process_upload(upload)
+        elif str(self.request.data.get("remove_image", "")).lower() == "true":
+            extra["image"] = ""
+        category = serializer.save(**extra)
+        summary = changes(serializer)
+        if "image" in extra:
+            summary["image"] = "replaced" if upload else "removed"
+            if old:
+                storage = category.image.storage
+                transaction.on_commit(lambda: storage.delete(old))
+        record(self.request.user, f"category.{action}", category, summary)
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        self.save_category(serializer, "create")
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        self.save_category(serializer, "update")
+
+
+class CategoryList(CategoryPicture, generics.ListCreateAPIView):
     queryset = Category.objects.all()
     serializer_class = forms.CategoryAdminSerializer
     perms = {"GET": "catalog.view_category", "POST": "catalog.add_category"}
     audit_name = "category"
 
 
-class CategoryDetail(AuditedMixin, generics.RetrieveUpdateAPIView):
+class CategoryDetail(CategoryPicture, generics.RetrieveUpdateAPIView):
     queryset = Category.objects.all()
     serializer_class = forms.CategoryAdminSerializer
     perms = {"GET": "catalog.view_category", "PATCH": "catalog.change_category"}

@@ -23,7 +23,8 @@ const nextConfig = {
     return [{ source: "/:path*", headers }];
   },
   async redirects() {
-    return trailingSlashRedirects;
+    // New products are now started from a pop-up on the list.
+    return [...trailingSlashRedirects, { source: "/admin/products/new", destination: "/admin/products", permanent: false }];
   },
   async rewrites() {
     return apiRewrites(backendOrigin);

@@ -8,7 +8,7 @@ import { AdminSkeleton } from "@/components/ui/Skeletons";
 import { staffApi } from "@/lib/staff-api";
 
 import { AdminNav } from "./AdminNav";
-import { ErrorBox, Field, input, useAction } from "./ui";
+import { ErrorBox, Field, input, useAction, StaffContext } from "./ui";
 
 function SignIn({ onSignedIn }) {
   const action = useAction();
@@ -68,7 +68,9 @@ export function AdminShell({ children }) {
   return (
     <div className="flex-1 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <AdminNav user={user} onSignOut={signOut} />
-      <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 lg:px-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 lg:px-8">
+        <StaffContext value={user}>{children}</StaffContext>
+      </main>
     </div>
   );
 }

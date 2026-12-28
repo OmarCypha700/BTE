@@ -9,8 +9,11 @@ export const metadata = { title: "Orders" };
 export const instant = false;
 
 async function Orders({ searchParams }) {
-  const attention = Boolean((await searchParams).attention);
-  return <OrderList key={String(attention)} attention={attention} />;
+  const query = await searchParams;
+  const attention = Boolean(query.attention);
+  const status = typeof query.status === "string" ? query.status : "";
+  const payment = typeof query.payment === "string" ? query.payment : "";
+  return <OrderList key={`${attention}-${status}-${payment}`} attention={attention} status={status} payment={payment} />;
 }
 
 export default function Page({ searchParams }) {

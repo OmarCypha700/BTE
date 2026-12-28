@@ -34,9 +34,15 @@ class CategoryAdminSerializer(SlugFromName, serializers.ModelSerializer):
         validators=[UniqueValidator(queryset=Category.objects.all())],
     )
 
+    # Read-only: uploads go through the view, which re-encodes them.
+    image_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
-        fields = ["id", "name", "slug", "description", "is_active", "sort_order"]
+        fields = ["id", "name", "slug", "description", "is_active", "sort_order", "image_url"]
+
+    def get_image_url(self, category):
+        return category.image.url if category.image else ""
 
 
 class BrandAdminSerializer(SlugFromName, serializers.ModelSerializer):

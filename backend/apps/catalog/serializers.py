@@ -6,9 +6,14 @@ from .models import Brand, Category, Product, ProductVariant
 
 
 class CategorySerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
-        fields = ["name", "slug", "description"]
+        fields = ["name", "slug", "description", "image_url"]
+
+    def get_image_url(self, category):
+        return category.image.url if category.image else ""
 
 
 class BrandSerializer(serializers.ModelSerializer):

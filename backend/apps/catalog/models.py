@@ -21,6 +21,9 @@ class Taxonomy(models.Model):
 
 
 class Category(Taxonomy):
+    # One picture for the shop's category tiles; already re-encoded when stored.
+    image = models.ImageField(upload_to="categories/", blank=True)
+
     class Meta(Taxonomy.Meta):
         verbose_name_plural = "categories"
 

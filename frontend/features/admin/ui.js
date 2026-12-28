@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { staffApi } from "@/lib/staff-api";
@@ -30,6 +30,10 @@ export function ErrorBox({ error }) {
     </div>
   );
 }
+
+/** The signed-in staff member, provided by the admin shell. */
+export const StaffContext = createContext(null);
+export const useStaff = () => useContext(StaffContext);
 
 /** Load a GET endpoint; `reload` fetches it again after a change. */
 export function useApi(path) {
@@ -95,5 +99,32 @@ export function Pager({ data, page, setPage }) {
         Next
       </Button>
     </div>
+  );
+}
+
+/** The pop-up form that is open, and the message left behind after it saves. */
+export function useDialog() {
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState("");
+  return {
+    editing,
+    notice,
+    open: (value) => {
+      setNotice("");
+      setEditing(value);
+    },
+    close: () => setEditing(null),
+    saved: (message = "Saved.") => {
+      setNotice(message);
+      setEditing(null);
+    },
+  };
+}
+
+export function Notice({ children }) {
+  return (
+    <p role="status" className="text-sm font-semibold text-green-800">
+      {children}
+    </p>
   );
 }

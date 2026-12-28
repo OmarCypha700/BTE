@@ -7,13 +7,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { FormDialog } from "@/components/ui/FormDialog";
 import { FormsSkeleton, ProductFormSkeleton } from "@/components/ui/Skeletons";
 import { conditions } from "@/lib/listing.mjs";
 import { formatGHS } from "@/lib/money.mjs";
 import { rowsToSpecs, specsToRows } from "@/lib/specs.mjs";
 import { ApiError, staffApi } from "@/lib/staff-api";
 
-import { ErrorBox, Field, input, Status, useAction, useApi } from "./ui";
+import { ErrorBox, Field, input, Notice, Status, useAction, useApi, useDialog } from "./ui";
 
 const box = "rounded-xl border border-line p-4 sm:p-6";
 const summary = "flex min-h-11 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 py-2";
@@ -50,7 +51,6 @@ function SpecRows({ rows, setRows }) {
 }
 
 function Details({ product, onSaved }) {
-  const router = useRouter();
   const action = useAction();
   const categories = useApi("/admin/categories/");
   const brands = useApi("/admin/brands/");
@@ -78,23 +78,19 @@ function Details({ product, onSaved }) {
       } catch (problem) {
         throw new ApiError(400, problem.message);
       }
-      const saved = await staffApi(product ? `/admin/products/${product.id}/` : "/admin/products/", {
-        method: product ? "PATCH" : "POST",
-        body,
-      });
-      if (product) onSaved();
-      else router.push(`/admin/products/${saved.id}`);
+      await staffApi(`/admin/products/${product.id}/`, { method: "PATCH", body });
+      onSaved();
     });
   }
 
   const text = (name, label, max, props = {}) => (
     <Field label={label}>
-      <input name={name} maxLength={max} defaultValue={product?.[name] ?? ""} className={input} {...props} />
+      <input name={name} maxLength={max} defaultValue={product[name] ?? ""} className={input} {...props} />
     </Field>
   );
   const select = (name, label, options) => (
     <Field label={label}>
-      <select name={name} required defaultValue={product?.[name] ?? ""} className={input}>
+      <select name={name} required defaultValue={product[name] ?? ""} className={input}>
         <option value="">Choose…</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
@@ -120,7 +116,7 @@ function Details({ product, onSaved }) {
         {select("category", "Category", categories.data)}
         {select("brand", "Brand", brands.data)}
         {text("short_description", "Short description", 200)}
-        {area("description", "Description", product?.description ?? "", 5)}
+        {area("description", "Description", product.description ?? "", 5)}
       </div>
 
       <section className={part}>
@@ -134,7 +130,7 @@ function Details({ product, onSaved }) {
         <div className="flex flex-wrap items-end gap-4 text-sm">
           {[["is_featured", "Featured"], ["is_best_seller", "Best seller (hand-picked)"]].map(([name, label]) => (
             <label key={name} className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" name={name} defaultChecked={product?.[name]} />
+              <input type="checkbox" name={name} defaultChecked={product[name]} />
               {label}
             </label>
           ))}
@@ -156,19 +152,17 @@ function Details({ product, onSaved }) {
       <div className="sticky bottom-0 z-10 -mx-4 -mb-4 space-y-2 rounded-b-xl border-t border-line bg-white p-4 sm:-mx-6 sm:-mb-6 sm:px-6">
         <Status action={action} />
         <Button type="submit" disabled={action.busy} className="w-full sm:w-auto">
-          {product ? "Save details" : "Create draft"}
+          Save details
         </Button>
       </div>
     </form>
   );
 }
 
-function VariantForm({ productId, variant, onSaved }) {
+function VariantDialog({ productId, variant, onClose, onSaved }) {
   const action = useAction();
   function submit(event) {
-    event.preventDefault();
-    const element = event.currentTarget;
-    const form = new FormData(element);
+    const form = new FormData(event.currentTarget);
     action.run(async () => {
       const body = Object.fromEntries(form);
       for (const key of ["ram_gb", "storage_gb", "compare_at_price"]) body[key] ||= null;
@@ -177,8 +171,7 @@ function VariantForm({ productId, variant, onSaved }) {
         method: variant ? "PATCH" : "POST",
         body,
       });
-      if (!variant) element.reset();
-      onSaved();
+      onSaved(variant ? "Variant saved." : "Variant added.");
     });
   }
   const number = (name, label, props) => (
@@ -193,75 +186,87 @@ function VariantForm({ productId, variant, onSaved }) {
   );
 
   return (
-    <form onSubmit={submit} aria-label={variant ? `Variant ${variant.sku}` : "New variant"} className="grid grid-cols-2 gap-3 pt-2 pb-4 md:grid-cols-4">
-      <p className="col-span-full text-sm text-muted">{variant ? <>SKU <span className="font-semibold break-all text-ink">{variant.sku}</span></> : "New variant. Its SKU is created when you add it."}</p>
-      <Field label="Condition">
-        <select name="condition" defaultValue={variant?.condition ?? "brand_new"} className={input}>
-          {Object.entries(conditions).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {money("price", "Price (GH₵)", true)}
-      {money("compare_at_price", "Was price (optional)")}
-      {number("ram_gb", "RAM (GB)", { min: 1 })}
-      {number("storage_gb", "Storage (GB)", { min: 1 })}
-      <Field label="Colour">
-        <input name="colour" maxLength={40} defaultValue={variant?.colour} className={input} />
-      </Field>
-      <label className="flex min-h-11 items-end gap-2 pb-3 text-sm">
-        <input type="checkbox" name="is_active" defaultChecked={variant?.is_active ?? true} />
-        On sale
-      </label>
-      {!variant && (
-        <>
-          <Field label="Opening stock">
-            <input name="opening_quantity" type="number" min={0} defaultValue={0} className={input} />
-          </Field>
-          <Field label="Low stock at">
-            <input name="threshold" type="number" min={0} defaultValue={2} className={input} />
-          </Field>
-        </>
-      )}
-      <div className="col-span-full space-y-2">
-        <Status action={action} />
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" variant={variant ? "outline" : "primary"} disabled={action.busy}>
-            {variant ? "Save variant" : "Add variant"}
-          </Button>
-          {variant && (
-            <Link href="/admin/inventory" className="text-sm underline">
-              Stock: {variant.quantity_on_hand} (change in Inventory)
-            </Link>
-          )}
-        </div>
+    <FormDialog title={variant ? `Edit ${variant.label}` : "Add a variant"} submitLabel={variant ? "Save variant" : "Add variant"} busy={action.busy} onClose={onClose} onSubmit={submit} footer={action.error && <ErrorBox error={action.error} />}>
+      <p className="mb-4 text-sm text-muted">{variant ? <>SKU <span className="font-semibold break-all text-ink">{variant.sku}</span></> : "The SKU is created when you add the variant."}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Condition">
+          <select name="condition" defaultValue={variant?.condition ?? "brand_new"} className={input}>
+            {Object.entries(conditions).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Colour">
+          <input name="colour" maxLength={40} defaultValue={variant?.colour} className={input} />
+        </Field>
+        {money("price", "Price (GH₵)", true)}
+        {money("compare_at_price", "Was price (optional)")}
+        {number("ram_gb", "RAM (GB)", { min: 1 })}
+        {number("storage_gb", "Storage (GB)", { min: 1 })}
+        {!variant && (
+          <>
+            <Field label="Opening stock">
+              <input name="opening_quantity" type="number" min={0} defaultValue={0} className={input} />
+            </Field>
+            <Field label="Low stock at">
+              <input name="threshold" type="number" min={0} defaultValue={2} className={input} />
+            </Field>
+          </>
+        )}
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" name="is_active" defaultChecked={variant?.is_active ?? true} />
+          On sale
+        </label>
+        {variant && (
+          <Link href="/admin/inventory" className="flex min-h-11 items-center text-sm underline">
+            Stock: {variant.quantity_on_hand} (change in Inventory)
+          </Link>
+        )}
       </div>
-    </form>
+    </FormDialog>
+  );
+}
+
+function ImageDialog({ productId, onClose, onSaved }) {
+  const action = useAction();
+  function upload(event) {
+    const body = new FormData(event.currentTarget);
+    action.run(async () => {
+      await staffApi(`/admin/products/${productId}/images/`, { method: "POST", body });
+      onSaved("Picture uploaded.");
+    });
+  }
+  return (
+    <FormDialog title="Add a picture" submitLabel="Upload" busy={action.busy} onClose={onClose} onSubmit={upload} footer={action.error && <ErrorBox error={action.error} />}>
+      <div className="grid gap-4">
+        <Field label="Picture (JPEG, PNG or WEBP, up to 5 MB)">
+          <input name="image" type="file" required accept="image/jpeg,image/png,image/webp" className={`${input} py-2`} />
+        </Field>
+        <Field label="Description of the picture">
+          <input name="alt_text" required maxLength={150} className={input} />
+        </Field>
+      </div>
+    </FormDialog>
   );
 }
 
 function Images({ product, onSaved }) {
   const action = useAction();
-  function upload(event) {
-    event.preventDefault();
-    const element = event.currentTarget;
-    const body = new FormData(element);
-    action.run(async () => {
-      await staffApi(`/admin/products/${product.id}/images/`, { method: "POST", body });
-      element.reset();
-      onSaved();
-    }, "Image uploaded.");
-  }
-  const change = (id, body, method = "PATCH") =>
-    action.run(async () => {
+  const dialog = useDialog();
+  const add = useRef(null);
+  const change = (id, body, method = "PATCH") => {
+    dialog.open(null);
+    return action.run(async () => {
       await staffApi(`/admin/images/${id}/`, { method, body });
       onSaved();
     });
+  };
   // Swap positions with the image before, then number every image in order.
-  const moveUp = (index) =>
-    action.run(async () => {
+  const moveUp = (index) => {
+    dialog.open(null);
+    return action.run(async () => {
       const order = [...product.images];
       [order[index - 1], order[index]] = [order[index], order[index - 1]];
       for (const [position, image] of order.entries()) {
@@ -269,13 +274,25 @@ function Images({ product, onSaved }) {
       }
       onSaved();
     });
+  };
+  const remove = async (id) => {
+    if (!window.confirm("Delete this image?")) return;
+    // The button that had focus is going.
+    if (await change(id, undefined, "DELETE")) add.current.focus();
+  };
 
   return (
     <section aria-labelledby="images-title" className={box}>
-      <h2 id="images-title" className="mb-3 text-lg font-semibold">
-        Images
-      </h2>
-      <ul className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="images-title" className="text-lg font-semibold">
+          Images
+        </h2>
+        <Button ref={add} onClick={() => dialog.open(true)}>
+          Add picture
+        </Button>
+      </div>
+      {product.images.length === 0 && <p className="rounded-lg bg-soft p-4 text-sm">No pictures yet.</p>}
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {product.images.map((image, index) => (
           <li key={image.id} className="rounded-lg bg-soft p-3 text-sm">
             <Image src={image.url} alt={image.alt_text} width={300} height={240} unoptimized className="aspect-[5/4] w-full object-contain" />
@@ -293,27 +310,27 @@ function Images({ product, onSaved }) {
                   Move earlier
                 </Button>
               )}
-              <Button variant="outline" disabled={action.busy} onClick={() => window.confirm("Delete this image?") && change(image.id, undefined, "DELETE")}>
+              <Button variant="outline" disabled={action.busy} onClick={() => remove(image.id)}>
                 Delete
               </Button>
             </div>
           </li>
         ))}
       </ul>
-      <form onSubmit={upload} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <Field label="Picture (JPEG, PNG or WEBP, up to 5 MB)">
-          <input name="image" type="file" required accept="image/jpeg,image/png,image/webp" className={`${input} py-2`} />
-        </Field>
-        <Field label="Description of the picture">
-          <input name="alt_text" required maxLength={150} className={input} />
-        </Field>
-        <Button type="submit" disabled={action.busy}>
-          Upload
-        </Button>
-      </form>
-      <div className="mt-2">
+      <div className="mt-2 space-y-2">
         <Status action={action} />
+        <Notice>{dialog.notice}</Notice>
       </div>
+      {dialog.editing && (
+        <ImageDialog
+          productId={product.id}
+          onClose={dialog.close}
+          onSaved={(message) => {
+            dialog.saved(message);
+            onSaved();
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -360,34 +377,43 @@ function Publishing({ product, onSaved }) {
 }
 
 function Variants({ product, onSaved }) {
-  // Decided once, so adding the first variant does not close the form under you.
-  const [openNew] = useState(product.variants.length === 0);
+  const dialog = useDialog();
   return (
     <section aria-labelledby="variants-title" className={box}>
-      <h2 id="variants-title" className="mb-2 text-lg font-semibold">
-        Variants and prices
-      </h2>
-      <div className="divide-y divide-line">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="variants-title" className="text-lg font-semibold">
+          Variants and prices
+        </h2>
+        <Button onClick={() => dialog.open({ variant: null })}>Add variant</Button>
+      </div>
+      {product.variants.length === 0 && <p className="rounded-lg bg-soft p-4 text-sm">No variants yet. Add one to set a price and stock.</p>}
+      <ul className="divide-y divide-line">
         {product.variants.map((variant) => (
-          <details key={variant.id} className="group">
-            <summary className={summary}>
+          <li key={variant.id} className="flex items-center gap-3 py-2">
+            <p className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
               <span className="font-semibold">{variant.label}</span>
               <span className="tabular-nums">{formatGHS(variant.price)}</span>
               <span className="text-sm text-muted">{variant.quantity_on_hand} in stock</span>
               {!variant.is_active && <span className="text-sm font-semibold text-amber-800">Not on sale</span>}
-              <ChevronDown aria-hidden="true" className="ml-auto size-5 shrink-0 text-muted group-open:rotate-180" />
-            </summary>
-            <VariantForm variant={variant} onSaved={onSaved} />
-          </details>
+            </p>
+            <Button variant="outline" aria-label={`Edit ${variant.label}`} onClick={() => dialog.open({ variant })}>
+              Edit
+            </Button>
+          </li>
         ))}
-        <details open={openNew} className="group">
-          <summary className={`${summary} font-semibold text-brand`}>
-            Add a variant
-            <ChevronDown aria-hidden="true" className="ml-auto size-5 shrink-0 text-muted group-open:rotate-180" />
-          </summary>
-          <VariantForm productId={product.id} onSaved={onSaved} />
-        </details>
-      </div>
+      </ul>
+      <Notice>{dialog.notice}</Notice>
+      {dialog.editing && (
+        <VariantDialog
+          productId={product.id}
+          variant={dialog.editing.variant}
+          onClose={dialog.close}
+          onSaved={(message) => {
+            dialog.saved(message);
+            onSaved();
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -408,12 +434,5 @@ function ExistingProduct({ id }) {
 }
 
 export function ProductEditor({ id }) {
-  if (id) return <ExistingProduct key={id} id={id} />;
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">New product</h1>
-      <p className="text-muted">Create the draft, then add variants and pictures and publish it.</p>
-      <Details />
-    </div>
-  );
+  return <ExistingProduct key={id} id={id} />;
 }

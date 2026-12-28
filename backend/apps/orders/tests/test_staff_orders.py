@@ -2,6 +2,7 @@ import pytest
 
 from apps.inventory.models import InventoryItem
 from apps.orders import services
+from apps.orders.models import Order
 
 ORDERS = "/api/v1/admin/orders/"
 
@@ -72,3 +73,15 @@ def test_list_search_and_dashboard(staff, place, variant_with):
     assert [o["reference"] for o in found["results"]] == [order.reference]
     assert counts["orders"]["awaiting_payment"] == 1
     assert counts["stock"]["out_of_stock"] == 1
+
+
+def test_to_prepare_lists_both_waiting_states(staff, place, variant_with):
+    variant = variant_with(stock=10)
+    orders = [place((variant, 1)) for _ in range(3)]
+    for order, status in zip(orders, ["confirmed", "processing", "delivered"], strict=True):
+        Order.objects.filter(pk=order.pk).update(status=status)
+
+    found = staff("Order manager").get("/api/v1/admin/orders/", {"status": "to_prepare"}).json()
+
+    assert {row["status"] for row in found["results"]} == {"confirmed", "processing"}
+    assert found["count"] == 2
