@@ -461,7 +461,9 @@ export function ProductFormSkeleton() {
   return (
     <div className="space-y-6">
       <Title className="w-64 max-w-full" />
+      <Bone className="h-28 w-full rounded-xl" />
       <FormsSkeleton fields={6} />
+      <Bone className="h-48 w-full rounded-xl" />
     </div>
   );
 }

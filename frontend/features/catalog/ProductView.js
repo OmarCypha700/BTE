@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { DeviceArt } from "@/components/art/DeviceArt";
 import { Button } from "@/components/ui/Button";
@@ -63,6 +63,43 @@ export function VariantPicker({ variants, initialSku }) {
   const inCart = cart?.find((line) => line.variant_id === selected.id)?.quantity ?? 0;
   const soldOut = selected.availability === "out_of_stock";
 
+  // On a phone the main button is below the first screen, so a bar at the bottom
+  // stands in for it until it, or the footer, comes into view.
+  const mainButton = useRef(null);
+  const [bar, setBar] = useState(false);
+  useEffect(() => {
+    const button = mainButton.current?.firstElementChild;
+    const footer = document.querySelector("footer");
+    if (!button) return undefined;
+    const seen = new Map();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) seen.set(entry.target, entry.isIntersecting);
+      setBar(![...seen.values()].some(Boolean));
+    });
+    observer.observe(button);
+    if (footer) observer.observe(footer);
+    return () => {
+      observer.disconnect();
+      setBar(false);
+      // Next keeps this page after you leave it, so forget the confirmation.
+      setAdded("");
+    };
+  }, []);
+
+  // Keep a focused control from hiding behind the bar.
+  useEffect(() => {
+    if (!bar) return undefined;
+    const root = document.documentElement;
+    root.style.scrollPaddingBottom = "6rem";
+    return () => {
+      root.style.scrollPaddingBottom = "";
+    };
+  }, [bar]);
+
+  const full = inCart >= MAX_QUANTITY;
+  const disabled = cart === null || soldOut || full;
+  const label = soldOut ? "Out of stock" : "Add to cart";
+
   function add() {
     saveCart(addItem(cart, selected.id));
     setAdded(selected.sku);
@@ -102,13 +139,11 @@ export function VariantPicker({ variants, initialSku }) {
           ))}
         </div>
       </fieldset>
-      <Button
-        onClick={add}
-        disabled={cart === null || soldOut || inCart >= MAX_QUANTITY}
-        className="mt-5 w-full"
-      >
-        {soldOut ? "Out of stock" : "Add to cart"}
-      </Button>
+      <div ref={mainButton} className="mt-5">
+        <Button onClick={add} disabled={disabled} className="w-full">
+          {label}
+        </Button>
+      </div>
       <p role="status" className="mt-2 min-h-5 text-sm">
         {added === selected.sku && `Added. ${inCart} in your cart. `}
         {inCart >= MAX_QUANTITY && `You can order up to ${MAX_QUANTITY} of one item. `}
@@ -118,6 +153,26 @@ export function VariantPicker({ variants, initialSku }) {
           </Link>
         )}
       </p>
+      {bar && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <div className="min-w-0 flex-1">
+            <p className="font-bold tabular-nums">{formatGHS(selected.price)}</p>
+            {added === selected.sku || full ? (
+              <p className="text-sm">
+                {full ? `Limit of ${MAX_QUANTITY} reached.` : "Added."}{" "}
+                <Link href="/cart" className="inline-block py-1 font-semibold text-brand underline">
+                  View cart ({inCart})
+                </Link>
+              </p>
+            ) : (
+              <p className="truncate text-sm text-muted">{selected.label}</p>
+            )}
+          </div>
+          <Button onClick={add} disabled={disabled} className="shrink-0">
+            {label}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

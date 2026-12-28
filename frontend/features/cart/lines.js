@@ -7,7 +7,7 @@ export function problemText(line) {
   return "";
 }
 
-export function Totals({ subtotal, fee, total }) {
+export function Totals({ subtotal, fee, total, pending = "Chosen at checkout" }) {
   return (
     <dl className="space-y-2 text-sm tabular-nums">
       <div className="flex justify-between gap-4">
@@ -16,7 +16,7 @@ export function Totals({ subtotal, fee, total }) {
       </div>
       <div className="flex justify-between gap-4">
         <dt>Delivery</dt>
-        <dd>{fee === null ? "Chosen at checkout" : formatGHS(fee)}</dd>
+        <dd>{fee === null ? pending : formatGHS(fee)}</dd>
       </div>
       {total !== null && (
         <div className="flex justify-between gap-4 border-t border-line pt-2 text-base font-bold">

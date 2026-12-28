@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { CategoriesSkeleton, HeroSkeleton, ProductRowSkeleton } from "@/components/ui/Skeletons";
-import { LeadBanner, MoreBanners } from "@/features/home/Banners";
+import { HomeHero } from "@/features/home/Banners";
 import { Categories, ProductSections } from "@/features/home/Catalogue";
 import { TrustStrip } from "@/features/home/TrustStrip";
 import { pageMetadata } from "@/lib/seo.mjs";
@@ -13,7 +13,7 @@ export default function Home() {
   return (
     <>
       <Suspense fallback={<HeroSkeleton />}>
-        <LeadBanner />
+        <HomeHero />
       </Suspense>
       {/* No reserved space in production: the strip is absent until a claim is approved. */}
       <Suspense fallback={showPending ? <div aria-hidden="true" className="shell mt-3 h-10" /> : null}>
@@ -24,9 +24,6 @@ export default function Home() {
       </Suspense>
       <Suspense fallback={<ProductRowSkeleton />}>
         <ProductSections />
-      </Suspense>
-      <Suspense fallback={null}>
-        <MoreBanners />
       </Suspense>
     </>
   );

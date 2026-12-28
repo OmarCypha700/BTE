@@ -53,7 +53,7 @@ class BrandAdminSerializer(SlugFromName, serializers.ModelSerializer):
 
 
 class VariantAdminSerializer(serializers.ModelSerializer):
-    sku = serializers.CharField(max_length=40)
+    sku = serializers.CharField(read_only=True)
     label = serializers.CharField(read_only=True)
     quantity_on_hand = serializers.IntegerField(source="inventory.quantity_on_hand", read_only=True)
     low_stock_threshold = serializers.IntegerField(
@@ -76,15 +76,6 @@ class VariantAdminSerializer(serializers.ModelSerializer):
             "quantity_on_hand",
             "low_stock_threshold",
         ]
-
-    def validate_sku(self, value):
-        value = value.strip().upper()
-        others = ProductVariant.objects.filter(sku__iexact=value)
-        if self.instance:
-            others = others.exclude(pk=self.instance.pk)
-        if others.exists():
-            raise serializers.ValidationError("This SKU is already in use.")
-        return value
 
     def validate(self, attrs):
         price = attrs.get("price", getattr(self.instance, "price", None))

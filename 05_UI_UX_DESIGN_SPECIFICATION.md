@@ -103,6 +103,7 @@ Recommended section order:
 - The CTA should lead to a real listing/collection, not a dead link.
 - On mobile, stack copy and image cleanly. Avoid shrinking desktop text into a narrow column.
 - If carousel controls exist, provide keyboard controls, visible indicators and pause behaviour for motion-sensitive users. A single hero is acceptable for MVP if there is only one approved campaign.
+- As built: two or more active banners form one carousel, in their staff order. It is swipeable, with previous, next, dots and pause controls, and wraps at both ends. It advances every 7 seconds, holds while hovered or focused, and stops once the visitor uses it. It never advances by itself when reduced motion is requested.
 
 ### Trust strip
 Possible items, only after confirmation:
@@ -150,6 +151,8 @@ Avoid star ratings until the application has a real review source. Do not create
 
 ## 7. Product detail page
 
+On phones, while the main "Add to cart" button is off screen, a bar fixed to the bottom shows the selected price, option and the same button. It confirms an addition with a link to the cart and hides when the footer is in view.
+
 Recommended layout:
 - Breadcrumbs.
 - Large image gallery with thumbnails and keyboard/touch support.
@@ -189,6 +192,8 @@ On mobile, place purchase controls where they remain easy to reach. A sticky add
 - Empty-cart state with a link back to shopping.
 
 ### Checkout
+
+When only the delivery region is missing, "Place order" stays usable and a hint beside it asks for the region; pressing it moves to that field. Delivery fee and total appear once the server has priced the chosen region.
 - Keep the process focused and avoid unnecessary account creation.
 - Guest checkout by default.
 - Contact details, address and delivery/collection choice only where enabled.
@@ -205,6 +210,8 @@ On mobile, place purchase controls where they remain easy to reach. A sticky add
 - Order detail showing purchased item snapshots and delivery information.
 
 ### Admin dashboard
+
+The product editor is divided into details, specifications (one row per group, label and value), warranty and placement, and a collapsed search and web address section, with "Save details" kept in view. Each variant opens from a one-line summary.
 - Functional, information-dense interface that is visually consistent but prioritises staff efficiency over marketing visuals.
 - Clear navigation for Overview, Products, Categories, Brands, Inventory, Orders, Promotions/Content, Customers, Reports and Settings (show only implemented modules).
 - Data tables with search, pagination, filters, empty states and clear actions.

@@ -3,15 +3,17 @@ import Image from "next/image";
 import { ButtonLink } from "@/components/ui/Button";
 import { apiGet } from "@/lib/api";
 
+import { BannerCarousel } from "./BannerCarousel";
 import { Hero } from "./Hero";
 
 const getBanners = () => apiGet("/storefront/banners/");
 
-function Banner({ banner, as: Heading, lead = false }) {
+function Banner({ banner, lead = false, slide = false }) {
+  const Heading = lead ? "h1" : "h2";
   return (
-    <div className={`grid items-center gap-4 overflow-hidden rounded-2xl bg-linear-to-br from-soft to-[#e8edf5] px-6 py-8 sm:px-10 lg:px-16 ${banner.image_url ? "md:grid-cols-[2fr_3fr]" : ""}`}>
+    <div className={`grid h-full content-center items-center gap-4 overflow-hidden rounded-2xl bg-linear-to-br from-soft to-[#e8edf5] px-6 py-8 sm:px-10 lg:px-16 ${banner.image_url ? "md:grid-cols-[2fr_3fr]" : ""}`}>
       <div className="min-w-0">
-        <Heading className={`font-display leading-tight break-words ${lead ? "text-4xl sm:text-5xl lg:text-6xl" : "text-3xl"}`}>{banner.headline}</Heading>
+        <Heading className={`font-display leading-tight break-words ${slide ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl"}`}>{banner.headline}</Heading>
         {banner.copy && <p className="mt-4 max-w-sm break-words text-muted">{banner.copy}</p>}
         {banner.cta_path && (
           <ButtonLink href={banner.cta_path} className="mt-6 uppercase">
@@ -28,22 +30,22 @@ function Banner({ banner, as: Heading, lead = false }) {
   );
 }
 
-/** The first live banner leads the page; with none, the standard hero does. */
-export async function LeadBanner() {
+/** No banner: the standard hero. One: that banner. Several: a carousel, in staff order. */
+export async function HomeHero() {
   const { data } = await getBanners();
   if (!data?.length) return <Hero />;
+  if (data.length === 1) {
+    return (
+      <section aria-label="Promotion" className="shell pt-3">
+        <Banner banner={data[0]} lead />
+      </section>
+    );
+  }
   return (
-    <section aria-label="Promotion" className="shell pt-3">
-      <Banner banner={data[0]} as="h1" lead />
-    </section>
+    <BannerCarousel>
+      {data.map((banner, number) => (
+        <Banner key={banner.id} banner={banner} lead={number === 0} slide />
+      ))}
+    </BannerCarousel>
   );
-}
-
-export async function MoreBanners() {
-  const { data } = await getBanners();
-  return (data ?? []).slice(1).map((banner) => (
-    <section key={banner.id} aria-label={banner.headline} className="shell mt-10">
-      <Banner banner={banner} as="h2" />
-    </section>
-  ));
 }

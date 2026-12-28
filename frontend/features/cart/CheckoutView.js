@@ -103,12 +103,22 @@ export function CheckoutView() {
 
   const problems = quote?.lines.filter((line) => line.problem) ?? [];
   const uncovered = needsAddress && region && quote?.delivery_problem === "region_not_covered";
-  const ready = current && quote?.quote_id && !problems.length && (!needsAddress || region);
+  const needsRegion = needsAddress && !region;
+  const ready = current && quote?.quote_id && !problems.length && !needsRegion;
+  // With only the region missing the button stays usable: pressing it takes the
+  // customer to the field, which is required.
+  const blocked = busy || problems.length > 0 || (!needsRegion && !ready);
+  const hint = needsRegion
+    ? "Choose your region to see the delivery fee and total."
+    : !current
+      ? "Updating your total…"
+      : "";
   const fields = error?.details ?? {};
   const addressErrors = typeof fields.address === "object" ? fields.address : {};
 
   async function submit(event) {
     event.preventDefault();
+    if (!ready) return;
     const form = Object.fromEntries(new FormData(event.currentTarget));
     const body = {
       items,
@@ -230,7 +240,7 @@ export function CheckoutView() {
                   </li>
                 ))}
               </ul>
-              <Totals subtotal={quote.subtotal} fee={needsAddress && !region ? null : quote.delivery_fee} total={needsAddress && !region ? null : quote.grand_total} />
+              <Totals subtotal={quote.subtotal} fee={needsRegion ? null : quote.delivery_fee} total={needsRegion ? null : quote.grand_total} pending={region ? "Not available" : "Choose your region"} />
             </>
           )}
           <p className="text-sm">
@@ -243,7 +253,10 @@ export function CheckoutView() {
             {(error ?? quoteError) && <p>{(error ?? quoteError).message}</p>}
             {problems.length > 0 && <p>Change your cart to continue.</p>}
           </div>
-          <Button type="submit" disabled={busy || !ready} className="w-full">
+          <p id="order-hint" role="status" className="text-sm font-semibold empty:hidden">
+            {hint}
+          </p>
+          <Button type="submit" aria-describedby="order-hint" disabled={blocked} className="w-full">
             {busy ? "Placing order…" : "Place order"}
           </Button>
           <ButtonLink href="/cart" variant="outline" className="w-full">

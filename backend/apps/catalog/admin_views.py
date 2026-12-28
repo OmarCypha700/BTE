@@ -19,6 +19,7 @@ from apps.inventory.services import open_stock, set_stock
 from . import admin_serializers as forms
 from .images import MAX_IMAGES_PER_PRODUCT, process_upload
 from .models import Brand, Category, Product, ProductImage, ProductVariant
+from .skus import next_sku
 
 
 class Pages(PageNumberPagination):
@@ -147,12 +148,13 @@ class VariantCreate(APIView):
 
     @transaction.atomic
     def post(self, request, pk):
-        product = get_object_or_404(Product, pk=pk)
+        # The lock stops two new variants of one product taking the same SKU.
+        product = get_object_or_404(Product.objects.select_for_update(), pk=pk)
         serializer = forms.NewVariantSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)
         quantity, threshold = data.pop("opening_quantity"), data.pop("threshold")
-        variant = ProductVariant.objects.create(product=product, **data)
+        variant = ProductVariant.objects.create(product=product, sku=next_sku(product), **data)
         open_stock(actor=request.user, variant=variant, quantity=quantity, threshold=threshold)
         record(
             request.user,

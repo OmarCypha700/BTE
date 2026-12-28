@@ -12,6 +12,15 @@ describe("apiRewrites", () => {
     });
   });
 
+  it("never adds a slash to a file address", () => {
+    const files = rules.filter((rule) => /^\/(media|django-static)\//.test(rule.source));
+
+    expect(files.map((rule) => rule.destination)).toEqual([
+      "http://backend:8000/django-static/:path*",
+      "http://backend:8000/media/:path*",
+    ]);
+  });
+
   it("only forwards backend prefixes", () => {
     const prefixes = new Set(rules.map((rule) => rule.source.split("/")[1]));
 

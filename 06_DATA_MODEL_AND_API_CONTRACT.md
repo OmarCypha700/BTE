@@ -65,7 +65,7 @@ A product is a catalogue family/model. Price, SKU, condition and available stock
 ### ProductVariant
 - `id` UUID.
 - `product` FK.
-- `sku` unique.
+- `sku` unique, created by the system when the variant is added (for example `PHO-7F3A9C-01`: category, product, variant number) and read-only afterwards. Requests that send one are ignored.
 - `variant_name` or readable label.
 - `option_values` JSON object (for example `{ "storage": "256GB", "colour": "Black" }`).
 - `condition`: `brand_new`, `refurbished`, `used`.

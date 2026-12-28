@@ -1,12 +1,17 @@
 // Same-origin proxy to Django, so session and CSRF cookies need no CORS setup.
 
-/** Rewrites for /api and Django's own admin. The slash form must come first. */
+/**
+ * Rewrites for /api, Django's own admin, and its files. Pages and API addresses end in "/",
+ * so their slash rule must come first. File addresses must not get one: on Vercel the slash
+ * rule also matches without a slash and adds it, and the file is then "not found".
+ */
 export function apiRewrites(backendOrigin) {
   const origin = backendOrigin.replace(/\/+$/, "");
-  return ["/api", "/django-admin", "/django-static", "/media"].flatMap((prefix) => [
-    { source: `${prefix}/:path*/`, destination: `${origin}${prefix}/:path*/` },
-    { source: `${prefix}/:path*`, destination: `${origin}${prefix}/:path*` },
-  ]);
+  const rule = (path) => ({ source: path, destination: `${origin}${path}` });
+  return [
+    ...["/api", "/django-admin"].flatMap((prefix) => [rule(`${prefix}/:path*/`), rule(`${prefix}/:path*`)]),
+    ...["/django-static", "/media"].map((prefix) => rule(`${prefix}/:path*`)),
+  ];
 }
 
 /** Keeps one URL per page, since Next's built-in slash redirect is turned off. */

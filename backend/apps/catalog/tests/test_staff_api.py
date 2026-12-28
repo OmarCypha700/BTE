@@ -1,4 +1,5 @@
 import io
+import re
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -82,11 +83,11 @@ def test_catalogue_manager_builds_and_publishes_a_product(staff, client):
     assert api.post(url + "publish/", {"publish": True}, format="json").status_code == 400
     variant = api.post(
         url + "variants/",
-        {"sku": "np-1", "condition": "brand_new", "price": "1200.50", "opening_quantity": 4},
+        {"condition": "brand_new", "price": "1200.50", "opening_quantity": 4},
         format="json",
     )
     assert variant.status_code == 201, variant.content
-    assert variant.json()["sku"] == "NP-1"
+    assert re.fullmatch(r"PHO-[0-9A-F]{6}-01", variant.json()["sku"])
     assert client.get("/api/v1/catalog/products/new-phone/").status_code == 404
 
     assert api.post(url + "publish/", {"publish": True}, format="json").status_code == 200
@@ -123,12 +124,11 @@ def test_catalogue_manager_builds_and_publishes_a_product(staff, client):
         {"price": "-5"},
         {"compare_at_price": "10"},
         {"opening_quantity": -1},
-        {"sku": "test-phone-0"},
     ],
 )
 def test_invalid_variants_are_rejected(staff, make_product, extra):
     product = make_product()
-    data = {"sku": "X-1", "condition": "used", "price": "100", **extra}
+    data = {"condition": "used", "price": "100", **extra}
 
     response = staff("Catalogue manager").post(
         f"{ADMIN}products/{product.id}/variants/", data, format="json"
@@ -233,3 +233,17 @@ def test_repeated_sign_in_attempts_are_limited():
     codes = [login(client, "nobody@example.com", "wrong").status_code for _ in range(6)]
 
     assert codes[-1] == 429
+
+
+def test_the_system_numbers_skus_and_they_cannot_be_changed(staff, make_product):
+    product = make_product(variants=[])
+    api = staff("Catalogue manager")
+    url = f"{ADMIN}products/{product.id}/variants/"
+    data = {"sku": "MINE", "condition": "used", "price": "100"}
+
+    first, second = (api.post(url, data, format="json").json() for _ in range(2))
+
+    prefix = f"PHO-{product.id.hex[:6].upper()}-"
+    assert [first["sku"], second["sku"]] == [f"{prefix}01", f"{prefix}02"]
+    changed = api.patch(f"{ADMIN}variants/{first['id']}/", {"sku": "MINE"}, format="json")
+    assert changed.json()["sku"] == first["sku"]
